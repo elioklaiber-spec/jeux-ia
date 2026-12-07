@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Cruise Line Manager</title>
+<!-- Application iPhone : plein écran une fois ajoutée à l'écran d'accueil -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cruise Line">
+<meta name="theme-color" content="#0b1f3a">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- 1. ÉCRAN D'ACCUEIL -->
+<section id="home" class="screen active">
+  <div id="homeScene"></div>
+  <div class="home-ui">
+    <div class="home-logo">⚓</div>
+    <h1 class="home-title">CRUISE LINE<br>MANAGER</h1>
+    <p class="home-sub">Fonde ta compagnie, commande tes paquebots et deviens le roi des océans.</p>
+    <button class="play" id="btnPlay"><span class="tri"></span>PLAY</button>
+    <button class="cont" id="btnContinue" style="display:none"></button>
+  </div>
+  <div class="home-foot">Les plus grands paquebots du monde naissent à Saint-Nazaire et à Turku</div>
+</section>
+
+<!-- 2. CHOIX DU PAYS -->
+<section id="country" class="screen light">
+  <header class="stephead"></header>
+  <div class="wrapc">
+    <h1 class="pt">Dans quel pays veux-tu commencer ?</h1>
+    <p class="lead">Ton pays de départ décide des ports où tu pourras installer le siège de ta compagnie.</p>
+    <div class="cgrid" id="cgrid"></div>
+  </div>
+  <div class="actionbar"><div class="sum" id="cSum"></div><button class="go" id="cGo">Continuer →</button></div>
+</section>
+
+<!-- 3. CHOIX DU PORT D'ATTACHE -->
+<section id="port" class="screen light">
+  <header class="stephead"></header>
+  <div class="wrapc">
+    <h1 class="pt" id="pTitle"></h1>
+    <p class="lead">C’est ici que sera le siège de ta compagnie et que tes navires viendront s’amarrer. Clique sur un port dans la liste ou sur la carte.</p>
+    <div class="portlay"><div class="pmap" id="pmap"></div><div class="plist" id="plist"></div></div>
+  </div>
+  <div class="actionbar"><div class="sum" id="pSum"></div><button class="go" id="pGo">Installer mon siège ici →</button></div>
+</section>
+
+<!-- 4. NOM DE LA COMPAGNIE -->
+<section id="company" class="screen light">
+  <header class="stephead"></header>
+  <div class="wrapc">
+    <h1 class="pt">Comment s’appelle ta compagnie ?</h1>
+    <p class="lead">Choisis un nom, un emblème et la couleur de tes coques.</p>
+    <div class="comp">
+      <div class="formcol">
+        <label class="fld" for="cname">Nom de la compagnie</label>
+        <div class="namerow"><input id="cname" type="text" maxlength="30" placeholder="Ex : Azur Croisières" autocomplete="off"><button class="dice" id="dice" title="Un nom au hasard">🎲</button></div>
+        <div class="err" id="nameErr"></div>
+        <label class="fld">Emblème</label><div class="emblems" id="emblems"></div>
+        <label class="fld">Couleur de la compagnie</label><div class="colors" id="colors"></div>
+      </div>
+      <div class="preview" id="preview"></div>
+    </div>
+  </div>
+  <div class="actionbar"><div class="sum" id="coSum"></div><button class="go" id="coGo">Fonder la compagnie →</button></div>
+</section>
+
+<!-- 5. BOUTIQUE : LES DEUX CHANTIERS NAVALS -->
+<section id="shop" class="screen light">
+  <header class="stephead" id="shopHead"></header>
+  <div class="wrapc">
+    <h1 class="pt">Commande ton paquebot</h1>
+    <p class="lead">Tous les grands paquebots sont construits dans l’un de ces deux chantiers navals. Choisis le tien, puis ton navire.</p>
+    <div class="yards" id="yards"></div>
+    <div id="catalog"></div>
+  </div>
+</section>
+
+<!-- 6. CONSTRUCTION DU NAVIRE -->
+<section id="build" class="screen"><div class="bwrap" id="bwrap"></div></section>
+
+<!-- 7. SIÈGE DE LA COMPAGNIE (carte + flotte) -->
+<section id="hq" class="screen">
+  <header class="topbar">
+    <div class="brand"><div class="logo" id="hqLogo">⚓</div><div class="bt"><div class="cname" id="hqName"></div><div class="csub" id="hqSub"></div></div></div>
+    <div class="tbstats" id="hqStats"></div>
+    <button class="tbbtn" id="hqPortBtn" title="Plan du port du siège">⚓ Mon port</button>
+    <button class="tbbtn" id="hqIslandBtn" title="Le quai de ton île privée">🏝️ Mon île</button>
+    <button class="tbbtn red" id="hqRecallBtn" title="Arrêter toutes les croisières et ramener les navires au siège">🛑 Rappel</button>
+    <button class="tbbtn acc" id="hqShopBtn">🛒 Boutique</button>
+    <button class="tbbtn" id="hqMenuBtn">☰ Menu</button>
+  </header>
+  <div class="mobcash" id="mobCash"></div>
+  <div class="hqmain"><div id="hqMap"></div><aside class="hqpanel" id="hqPanel"></aside></div>
+  <!-- iPhone : un seul bouton qui donne accès à tout -->
+  <button class="mobfab" id="mobFab" aria-label="Menu"><span class="fabico">☰</span><span class="fabbadge" id="fabBadge" hidden></span></button>
+</section>
+
+<!-- 8. CRÉATION DE L'ITINÉRAIRE DE CROISIÈRE -->
+<section id="itin" class="screen light">
+  <header class="stephead" id="itinHead"></header>
+  <div class="itlay"><div id="itMap"></div><aside class="itpanel" id="itPanel"></aside></div>
+</section>
+
+<div id="modalRoot"></div>
+<div id="toasts"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="script.js"></script>
+</body>
+</html>

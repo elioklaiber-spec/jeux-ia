@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Échecs à 4 joueurs</title>
+<style>
+body{margin:0;background:#1d1f24;color:#eee;font-family:system-ui,sans-serif}
+#game{display:none;gap:24px;justify-content:center;align-items:flex-start;padding:20px}
+#board{display:grid;grid-template-columns:repeat(14,46px);grid-template-rows:repeat(14,46px);border:3px solid #444}
+.sq{width:46px;height:46px;display:flex;align-items:center;justify-content:center;font-size:34px;cursor:pointer;user-select:none;position:relative}
+.l{background:#e8dcc0}.d{background:#a98b63}.void{background:transparent;cursor:default}
+.sel{outline:3px solid #ffeb3b;outline-offset:-3px}
+.mv::after{content:"";width:14px;height:14px;border-radius:50%;background:rgba(0,0,0,.35);position:absolute}
+.cap::after{content:"";position:absolute;inset:3px;border:4px solid rgba(200,0,0,.6);border-radius:50%}
+.chk{background:#ff6b6b!important}
+.last{box-shadow:inset 0 0 0 100px rgba(255,235,59,.3)}
+.p{text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000;line-height:1}
+#side{width:260px}
+.pl{padding:8px 12px;margin:6px 0;border-radius:6px;background:#2b2e35;border-left:8px solid}
+.pl.turn{background:#3d424d;font-weight:bold}.pl.dead{opacity:.35;text-decoration:line-through}
+button{padding:10px 16px;margin:6px 4px 0 0;border:0;border-radius:6px;background:#4a6fa5;color:#fff;cursor:pointer;font-size:15px}
+button:hover{background:#5b82bb}
+#log{font-size:13px;color:#bbb;max-height:300px;overflow:auto;margin-top:10px}
+#msg{margin-top:10px;min-height:22px;color:#ffd54f}
+.screen{display:none;max-width:420px;margin:60px auto;text-align:center;background:#2b2e35;padding:30px;border-radius:12px}
+.screen.on{display:block}
+.screen button{display:block;width:100%;margin:10px 0;font-size:17px}
+input{padding:10px;font-size:16px;border-radius:6px;border:0;width:100%;box-sizing:border-box;text-transform:uppercase}
+.seats div{padding:6px;margin:4px 0;border-radius:6px;background:#1d1f24}
+.hint{font-size:13px;color:#999}
+</style>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="salon.js"></script>
+</head><body>
+
+<div id="menu" class="screen on">
+ <h1>♚ Échecs 1v1v1v1</h1>
+ <button onclick="startLocal()">👥 4 joueurs sur le même écran</button>
+ <button onclick="drawLvls();show('aiSetup')">🤖 Contre l'IA (partie libre)</button>
+ <button onclick="startRanked()" style="background:#a5784a">🏆 Classé contre l'IA</button>
+ <button onclick="openOnline()">🌐 En ligne (amical ou classé)</button>
+ <div id="offRank" style="margin-top:14px"></div>
+ <details style="margin-top:10px;text-align:left"><summary class="hint">Voir tous les rangs</summary><div id="rankList" class="hint"></div></details>
+</div>
+
+<div id="result" class="screen">
+ <h2 id="resTitle"></h2>
+ <div id="resBody" style="font-size:18px;line-height:1.6"></div>
+ <button onclick="show('menu');drawMenu()">Retour au menu</button>
+</div>
+
+<div id="aiSetup" class="screen">
+ <h2>Contre l'IA</h2>
+ <p>Tu joues Rouge. Choisis le niveau de chaque IA :</p>
+ <div id="lvls"></div>
+ <button onclick="startAI()">Jouer</button>
+ <button onclick="show('menu')" style="background:#555">Retour</button>
+</div>
+
+<div id="online" class="screen">
+ <h2>En ligne</h2>
+ <p class="hint">2 à 4 joueurs par Internet, sans rien installer. Tous les joueurs entrent le même code de salon ; le premier arrivé l'héberge. Les places vides sont jouées par l'IA.</p>
+ <input id="pseudo" placeholder="Ton pseudo" maxlength="16" style="text-transform:none;margin-bottom:8px" onchange="localStorage.rk_pseudo=this.value;fetchOnlineRank()">
+ <div id="onRank" style="margin:6px 0"></div>
+ <div style="display:flex;gap:6px"><input id="room" placeholder="Code du salon (ex : AMIS)" maxlength="8"><button onclick="document.getElementById('room').value=Salon.codeAuHasard()" title="Code au hasard" style="width:auto;margin:0">🎲</button></div>
+ <button onclick="joinRoom(false)">🤝 Partie amicale</button>
+ <button onclick="joinRoom(true)" style="background:#a5784a">🏆 Partie classée</button>
+ <div id="lobby"></div>
+ <button onclick="leaveOnline();show('menu')" style="background:#555">Retour</button>
+</div>
+
+<div id="game">
+ <div id="board"></div>
+ <div id="side">
+  <h2 style="margin-top:0">Échecs 1v1v1v1</h2>
+  <div id="players"></div>
+  <div id="msg"></div>
+  <button id="btnNew" onclick="restart()">Nouvelle partie</button>
+  <button id="btnUndo" onclick="undo()">Annuler</button>
+  <button onclick="quitGame()" style="background:#555">Menu</button>
+  <p class="hint">Sens horaire. Capturer le roi d'un adversaire l'élimine. Promotion en dame au centre (8e rangée). Le dernier roi debout gagne.</p>
+  <div id="log"></div>
+ </div>
+</div>
+
+<script>
+const N=14, SYM={K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'}, VAL={P:1,N:3,B:3.5,R:5,Q:9,K:100};
+const PL=[
+ {name:'Rouge', color:'#e53935', dir:[-1,0]},
+ {name:'Bleu',  color:'#1e88e5', dir:[0,1]},
+ {name:'Jaune', color:'#fdd835', dir:[1,0]},
+ {name:'Vert',  color:'#43a047', dir:[0,-1]},
+];
+const valid=(r,c)=>r>=0&&r<N&&c>=0&&c<N&&!((r<3||r>10)&&(c<3||c>10));
+let B,turn,alive,sel,moves,hist,last;
+let mode='local', ctrl=['human','human','human','human'], levels=[2,2,2,2], mySeat=-1, room=null, salon=null, aiTimer=null;
+
+function show(id){
+ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+ document.getElementById('game').style.display='none';
+ if(id==='game') document.getElementById('game').style.display='flex';
+ else document.getElementById(id).classList.add('on');
+}
+
+function startLocal(){mode='local';ranked=false;ctrl=['human','human','human','human'];show('game');init();}
+const lvlSelect=(id,def=2)=>`<select id="${id}" style="padding:6px;font-size:15px">`+LEVELS.map((n,i)=>`<option value="${i}" ${i===def?'selected':''}>${n}</option>`).join('')+'</select>';
+function drawLvls(){document.getElementById('lvls').innerHTML=[1,2,3].map(i=>`<div style="margin:8px 0;color:${PL[i].color}">${PL[i].name} : ${lvlSelect('lv'+i)}</div>`).join('');}
+function startAI(){mode='ai';ranked=false;levels=[2,1,2,3].map((d,i)=>i?+document.getElementById('lv'+i).value:d);ctrl=['human','ai','ai','ai'];show('game');init();}
+function restart(){if(mode!=='local'&&mode!=='ai')return;init();}
+
+/* ---------- Classement ---------- */
+const RANKS=[
+ [0,'🥔 Pion Patate'],[100,'🐴 Cavalier Sans Permis'],[250,'🤪 Fou du Village'],[450,'🏰 Tour de Contrôle'],
+ [700,'💅 Reine du Drama'],[1000,'👑 Roi du Pétrin'],[1400,'🦖 Empereur des 4 Coins'],[1900,'🌌 Dieu du Damier']];
+// niveaux des 3 IA selon ton rang : plus tu montes, plus elles sont fortes
+const AI_BY_RANK=[[0,0,1],[0,1,1],[1,1,2],[1,2,2],[2,2,3],[2,3,3],[3,3,4],[3,4,4]];
+const DELTA={1:40,2:15,3:-10,4:-25};
+const rankIdx=p=>RANKS.reduce((a,[m],i)=>p>=m?i:a,0);
+const rankName=p=>RANKS[rankIdx(p)][1];
+function rankLine(p){const i=rankIdx(p),nx=RANKS[i+1];return `<b>${RANKS[i][1]}</b> — ${p} pts`+(nx?` <span class="hint">(${nx[0]-p} pts avant ${nx[1]})</span>`:'');}
+let offPts=+(localStorage.rk_off||0), place=[0,0,0,0], reported=false, ranked=false;
+function drawMenu(){
+ document.getElementById('offRank').innerHTML='Ton rang hors ligne :<br>'+rankLine(offPts);
+ document.getElementById('rankList').innerHTML=RANKS.map(([m,n])=>`${n} : ${m} pts`).join('<br>')+'<br>Points : 1er +40, 2e +15, 3e −10, 4e −25 (abandon = 4e)';
+}
+function startRanked(){mode='ranked';ranked=true;levels=[2,...AI_BY_RANK[rankIdx(offPts)]];ctrl=['human','ai','ai','ai'];show('game');init();
+ log(`Partie classée : IA ${levels.slice(1).map(l=>LEVELS[l]).join(', ')}`);}
+const me=()=>mode==='online'?mySeat:0;
+async function finish(pl){
+ if(!ranked||reported)return; reported=true;
+ let before,after,delta=DELTA[pl];
+ if(mode==='online'){
+  before=onlinePts;
+  onlinePts=Math.max(0,onlinePts+delta);after=onlinePts;localStorage.rk_onl=onlinePts;
+ }else{before=offPts;offPts=Math.max(0,offPts+delta);after=offPts;localStorage.rk_off=offPts;}
+ const up=rankIdx(after)>rankIdx(before), down=rankIdx(after)<rankIdx(before);
+ document.getElementById('resTitle').textContent=['','🏆 Victoire !','🥈 2e place','🥉 3e place','💀 4e place'][pl];
+ document.getElementById('resBody').innerHTML=`${delta>0?'+':''}${delta} pts<br>${rankLine(after)}`+
+  (up?'<br>🎉 <b>PROMOTION !</b>':down?'<br>📉 Rétrogradé… courage.':'');
+ setTimeout(()=>{clearTimeout(aiTimer);leaveOnline();show('result');},pl===1?1200:1800);
+}
+function quitGame(){
+ if(ranked&&!reported&&turn>=0&&alive[me()]){finish(4);return;}
+ leaveOnline();show('menu');drawMenu();
+}
+
+function init(){
+ clearTimeout(aiTimer);
+ B=Array.from({length:N},()=>Array(N).fill(null));
+ const back='RNBQKBNR'.split(''), backY='RNBKQBNR'.split('');
+ for(let i=0;i<8;i++){
+  const k=i+3;
+  B[13][k]={o:0,t:back[i]}; B[12][k]={o:0,t:'P'};
+  B[0][k]={o:2,t:backY[i]}; B[1][k]={o:2,t:'P'};
+  B[k][0]={o:1,t:backY[i]}; B[k][1]={o:1,t:'P'};
+  B[k][13]={o:3,t:back[i]}; B[k][12]={o:3,t:'P'};
+ }
+ turn=0; alive=[1,1,1,1]; sel=null; moves=[]; hist=[]; last=null;
+ document.getElementById('log').innerHTML=''; msg('');
+ place=[0,0,0,0]; reported=false;
+ const free=mode==='local'||mode==='ai';
+ document.getElementById('btnUndo').style.display=free?'':'none';
+ document.getElementById('btnNew').style.display=free?'':'none';
+ render(); maybeAI();
+}
+
+function pmoves(r,c){
+ const p=B[r][c], out=[]; if(!p) return out;
+ const add=(rr,cc,m)=>{ // m: 0 any,1 empty only,2 capture only
+  if(!valid(rr,cc)) return false;
+  const q=B[rr][cc];
+  if(q&&q.o===p.o) return false;
+  if(m===1&&q) return false;
+  if(m===2&&!q) return false;
+  out.push([rr,cc]); return !q;
+ };
+ const slide=ds=>ds.forEach(([dr,dc])=>{let rr=r+dr,cc=c+dc;while(add(rr,cc,0)){rr+=dr;cc+=dc;}});
+ const O=[[1,0],[-1,0],[0,1],[0,-1]], D=[[1,1],[1,-1],[-1,1],[-1,-1]];
+ switch(p.t){
+  case 'R': slide(O);break;
+  case 'B': slide(D);break;
+  case 'Q': slide(O.concat(D));break;
+  case 'K': O.concat(D).forEach(([a,d])=>add(r+a,c+d,0));break;
+  case 'N': [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]].forEach(([a,d])=>add(r+a,c+d,0));break;
+  case 'P':{
+   const [dr,dc]=PL[p.o].dir;
+   const onStart=(p.o===0&&r===12)||(p.o===2&&r===1)||(p.o===1&&c===1)||(p.o===3&&c===12);
+   if(add(r+dr,c+dc,1)&&onStart) add(r+2*dr,c+2*dc,1);
+   const [pr,pc]=[dc,dr];
+   add(r+dr+pr,c+dc+pc,2); add(r+dr-pr,c+dc-pc,2);
+  }
+ }
+ return out;
+}
+
+function kingPos(o){for(let r=0;r<N;r++)for(let c=0;c<N;c++){const p=B[r][c];if(p&&p.o===o&&p.t==='K')return[r,c];}}
+function attacked(r,c,o){
+ for(let i=0;i<N;i++)for(let j=0;j<N;j++){const p=B[i][j];
+  if(p&&p.o!==o&&alive[p.o]&&pmoves(i,j).some(([a,b])=>a===r&&b===c))return true;}
+ return false;
+}
+function allMoves(o){
+ const res=[];
+ for(let r=0;r<N;r++)for(let c=0;c<N;c++){const p=B[r][c];if(p&&p.o===o)pmoves(r,c).forEach(([a,b])=>res.push([r,c,a,b]));}
+ return res;
+}
+
+/* ---------- IA ---------- */
+const LEVELS=['Débutant','Facile','Moyen','Difficile','Expert'];
+function nextAlive(o){let n=o;do{n=(n+1)%4;}while(!alive[n]&&n!==o);return n;}
+function aiChoose(o){
+ const level=levels[o]??2;
+ const ms=allMoves(o); let best=null,bs=-1e9;
+ for(const [r1,c1,r2,c2] of ms){
+  const p=B[r1][c1], cap=B[r2][c2];
+  let s=cap?(cap.t==='K'?10000:VAL[cap.t]*10):0;
+  if(level===0){ // Débutant : presque au hasard, prend juste un roi offert
+   s=(cap&&cap.t==='K'?10000:0)+Math.random()*10;
+   if(s>bs){bs=s;best=[r1,c1,r2,c2];} continue;
+  }
+  if(level>=2){
+   // simulate
+   B[r2][c2]=p;B[r1][c1]=null;
+   if(attacked(r2,c2,o)) s-=VAL[p.t]*9;
+   const k=p.t==='K'?[r2,c2]:kingPos(o);
+   if(k&&attacked(k[0],k[1],o)) s-=3000;
+   if(level>=4){
+    // Expert : position (centre, développement) + meilleure réponse du joueur suivant
+    const cd=Math.abs(r2-6.5)+Math.abs(c2-6.5), cd0=Math.abs(r1-6.5)+Math.abs(c1-6.5);
+    if(p.t!=='K') s+=(cd0-cd)*0.15;
+    if((p.t==='N'||p.t==='B')&&(r1===0||r1===13||c1===0||c1===13)) s+=0.6;
+    const nx=nextAlive(o); let worst=0;
+    if(nx!==o) for(const [a,b,x,y] of allMoves(nx)){const q=B[x][y];if(q&&q.o===o)worst=Math.max(worst,q.t==='K'?300:VAL[q.t]);}
+    s-=worst*6;
+   }
+   if(level>=3){
+    // menaces créées
+    for(const [a,b] of pmoves(r2,c2)){const q=B[a][b];if(q&&q.o!==o)s+=q.t==='K'?40:VAL[q.t];}
+    // pièces laissées sans défense
+    for(let i=0;i<N;i++)for(let j=0;j<N;j++){const q=B[i][j];if(q&&q.o===o&&q.t!=='K'&&!(i===r2&&j===c2)&&attacked(i,j,o))s-=VAL[q.t]*2;}
+   }
+   B[r1][c1]=p;B[r2][c2]=cap;
+  }
+  if(p.t==='P') s+=0.5;
+  if(p.t==='K'&&!cap) s-=1;
+  s+=Math.random()*[0,6,1.5,1,0.3][level];
+  if(s>bs){bs=s;best=[r1,c1,r2,c2];}
+ }
+ return best;
+}
+function maybeAI(){
+ clearTimeout(aiTimer);
+ if(turn<0||ctrl[turn]!=='ai') return;
+ if(mode==='online'&&mySeat!==hostSeat()) return; // seul l'hôte calcule l'IA
+ aiTimer=setTimeout(()=>{const m=aiChoose(turn);if(m)play(m);},450);
+}
+
+/* ---------- Coups ---------- */
+function click(r,c){
+ if(ctrl[turn]!=='human') return;
+ if(mode==='online'&&turn!==mySeat) return;
+ const p=B[r][c];
+ if(sel&&moves.some(([a,b])=>a===r&&b===c)){play([sel[0],sel[1],r,c]);return;}
+ if(p&&p.o===turn){sel=[r,c];moves=pmoves(r,c);}
+ else{sel=null;moves=[];}
+ render();
+}
+function play(m){
+ if(mode==='online'&&salon){salon.diffuser({type:'move',m:[...m,turn]});}
+ doMove(...m);
+}
+
+function doMove(r1,c1,r2,c2){
+ hist.push({B:B.map(row=>row.map(x=>x&&{...x})),turn,alive:[...alive],last,log:document.getElementById('log').innerHTML});
+ const p=B[r1][c1], cap=B[r2][c2];
+ B[r2][c2]=p; B[r1][c1]=null;
+ let txt=`${PL[p.o].name}: ${SYM[p.t]} → ${String.fromCharCode(97+c2)}${N-r2}`;
+ if(p.t==='P'){
+  const prog=[12-r2, c2-1, r2-1, 12-c2][p.o];
+  if(prog>=6){p.t='Q';txt+=' (promotion)';}
+ }
+ if(cap){
+  txt+=` x ${SYM[cap.t]}`;
+  if(cap.t==='K') eliminate(cap.o,`${PL[cap.o].name} est éliminé par ${PL[p.o].name} !`);
+ }
+ log(txt); last=[[r1,c1],[r2,c2]];
+ sel=null; moves=[];
+ nextTurn();
+}
+
+function eliminate(o,t){
+ place[o]=alive.reduce((a,b)=>a+b,0);
+ alive[o]=0;
+ if(o===me()) finish(place[o]);
+ for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(B[r][c]&&B[r][c].o===o)B[r][c]=null;
+ log('☠ '+t); msg(t);
+}
+
+function nextTurn(){
+ const left=alive.reduce((a,b)=>a+b,0);
+ if(left===1){const w=alive.indexOf(1);place[w]=1;msg(`🏆 ${PL[w].name} a gagné !`);if(w===me())finish(1);turn=-1;render();return;}
+ do{turn=(turn+1)%4;}while(!alive[turn]);
+ if(!allMoves(turn).length){eliminate(turn,`${PL[turn].name} est bloqué et éliminé.`);return nextTurn();}
+ const k=kingPos(turn);
+ if(k&&attacked(k[0],k[1],turn)) msg(`⚠ ${PL[turn].name} est en échec !`);
+ render(); maybeAI();
+}
+
+function undo(){
+ if(mode==='online') return;
+ clearTimeout(aiTimer);
+ let h;
+ do{h=hist.pop();}while(h&&ctrl[h.turn]!=='human');
+ if(!h)return;
+ B=h.B;turn=h.turn;alive=h.alive;last=h.last;document.getElementById('log').innerHTML=h.log;
+ sel=null;moves=[];msg('');render();
+}
+
+function log(t){const l=document.getElementById('log');l.innerHTML=`<div>${t}</div>`+l.innerHTML;}
+function msg(t){document.getElementById('msg').textContent=t;}
+
+function render(){
+ const el=document.getElementById('board'); el.innerHTML='';
+ const k=turn>=0?kingPos(turn):null, inChk=k&&attacked(k[0],k[1],turn);
+ for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+  const d=document.createElement('div');
+  if(!valid(r,c)){d.className='sq void';el.appendChild(d);continue;}
+  d.className='sq '+((r+c)%2?'d':'l');
+  const p=B[r][c];
+  if(p){const s=document.createElement('span');s.className='p';s.textContent=SYM[p.t];s.style.color=PL[p.o].color;d.appendChild(s);}
+  if(sel&&sel[0]===r&&sel[1]===c)d.classList.add('sel');
+  if(moves.some(([a,b])=>a===r&&b===c))d.classList.add(p?'cap':'mv');
+  if(inChk&&k[0]===r&&k[1]===c)d.classList.add('chk');
+  if(last&&last.some(([a,b])=>a===r&&b===c))d.classList.add('last');
+  d.onclick=()=>turn>=0&&click(r,c);
+  el.appendChild(d);
+ }
+ const tag=i=>ctrl[i]==='ai'?' 🤖':mode==='online'?` — ${names[i]||''}${i===mySeat?' (toi)':''}`:'';
+ document.getElementById('players').innerHTML=PL.map((p,i)=>
+  `<div class="pl ${i===turn?'turn':''} ${alive[i]?'':'dead'}" style="border-color:${p.color}">${p.name}${tag(i)}${i===turn?' — joue':''}</div>`).join('');
+}
+
+/* ---------- En ligne (sans serveur : salon.js + PeerJS) ---------- */
+let seats=[false,false,false,false];
+const hostSeat=()=>0;
+let names=[], onlinePts=+(localStorage.rk_onl||0);
+const pseudo=()=>document.getElementById('pseudo').value.trim();
+const lobbyEl=()=>document.getElementById('lobby');
+function openOnline(){document.getElementById('pseudo').value=localStorage.rk_pseudo||'';show('online');fetchOnlineRank();}
+function fetchOnlineRank(){
+ document.getElementById('onRank').innerHTML=pseudo()?'Ton rang en ligne : '+rankLine(onlinePts):'<span class="hint">Choisis un pseudo pour la partie classée</span>';
+}
+function leaveOnline(){if(salon){salon.quitter();salon=null;}room=null;mySeat=-1;clearTimeout(aiTimer);lobbyEl().innerHTML='';}
+async function joinRoom(isRanked){
+ const code=document.getElementById('room').value.trim().toUpperCase();
+ if(!code){lobbyEl().innerHTML='<p style="color:#ff8a80">Entre un code de salon (ou clique sur 🎲) et donne-le à tes amis.</p>';return;}
+ if(isRanked&&!pseudo()){lobbyEl().innerHTML='<p style="color:#ff8a80">Il faut un pseudo pour jouer en classé.</p>';return;}
+ if(typeof Salon==='undefined'||!Salon.disponible()){lobbyEl().innerHTML='<p style="color:#ff8a80">Le mode en ligne a besoin d\'Internet (impossible de charger PeerJS).</p>';return;}
+ localStorage.rk_pseudo=pseudo();
+ leaveOnline(); room=code; ranked=isRanked; mode='lobby';
+ lobbyEl().innerHTML='<p class="hint">Connexion au salon '+code+'…</p>';
+ try{
+  const s=await Salon.rejoindre({jeu:'echecs-'+(isRanked?'R':'A'),code,pseudo:pseudo()||'Anonyme',max:4,info:{pts:onlinePts}});
+  if(room!==code){s.quitter();return;}
+  salon=s; mySeat=s.place;
+  s.on('joueurs',list=>{seats=list.map(Boolean);names=list.map(j=>j?j.pseudo:'');if(mode!=='online')drawLobby();});
+  s.on('message',(d,de)=>onNet(d,de));
+  s.on('depart',seat=>{if(mode==='online'&&ctrl[seat]==='human'){ctrl[seat]='ai';log(`${PL[seat].name} s'est déconnecté, l'IA prend le relais.`);render();maybeAI();}});
+  s.on('perdu',()=>{const inGame=mode==='online'&&turn>=0;salon=null;
+   if(inGame){msg('L\'hôte (Rouge) a quitté : la partie s\'arrête.');log('☠ L\'hôte a quitté la partie.');turn=-1;render();}
+   else{lobbyEl().innerHTML='<p style="color:#ff8a80">L\'hôte a fermé le salon.</p>';}});
+  seats=s.joueurs.map(Boolean);names=s.joueurs.map(j=>j?j.pseudo:'');drawLobby();
+ }catch(e){if(room===code)lobbyEl().innerHTML=`<p style="color:#ff8a80">${e.message}</p>`;room=null;}
+}
+function onNet(d,de){
+ if(d.type==='start'&&de===0){mode='online';names=d.names;ctrl=d.ai.map(a=>a?'ai':'human');levels=[0,1,2,3].map(()=>d.level??2);show('game');init();}
+ if(d.type==='move'&&mode==='online'){const [r1,c1,r2,c2,t]=d.m;if(t===turn&&B[r1][c1]&&B[r1][c1].o===turn&&(de===t||(de===0&&ctrl[t]==='ai')))doMove(r1,c1,r2,c2);}
+}
+function startOnline(level){
+ if(!salon||!salon.estHote)return;
+ salon.fermerPorte();
+ const d={type:'start',ai:seats.map(x=>!x),names,level};
+ salon.envoyer(d);onNet(d,0);
+}
+function drawLobby(){
+ if(!salon)return;
+ const host=salon.estHote, n=seats.filter(Boolean).length;
+ const pts=i=>{const j=salon.joueurs[i];return ranked&&j&&j.info?` <span class="hint">${rankName(j.info.pts|0)}</span>`:'';};
+ lobbyEl().innerHTML=`<p>Salon <b>${room}</b> ${ranked?'🏆 classé':'🤝 amical'} — ${n}/4</p><p class="hint">Donne ce code à tes amis : ils le tapent et choisissent le même type de partie.</p><div class="seats">`+
+  PL.map((p,i)=>`<div style="color:${p.color}">${p.name} : ${seats[i]?(names[i]||'joueur')+(i===mySeat?' (toi)':'')+pts(i):'libre (IA si on lance)'}</div>`).join('')+'</div>'+
+  (host&&ranked?'<p class="hint">Places vides = IA niveau Moyen. Points : 1er +40, 2e +15, 3e −10, 4e −25.</p><button onclick="startOnline(2)">Lancer la partie classée</button>':host?'<p>Niveau des IA : '+lvlSelect('olv')+'</p><button onclick="startOnline(+document.getElementById(\'olv\').value)">Lancer la partie</button>':'<p class="hint">En attente que l\'hôte lance la partie…</p>');
+}
+drawMenu();
+</script></body></html>

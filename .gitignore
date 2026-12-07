@@ -1,0 +1,4 @@
+# Sauvegardes locales des jeux avant leur passage en ligne
+sauvegardes/
+# Gros fichiers : envoyés dans la release GitHub, pas dans le dépôt
+release/

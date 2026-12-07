@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jeux IA : la salle de jeux</title>
+<meta name="description" content="Tous les jeux Jeux IA : à lancer dans le navigateur ou à télécharger, en ligne jusqu'à 4 joueurs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101826'/%3E%3Cpath d='M20 24h24a10 10 0 0 1 10 10v4a8 8 0 0 1-14 5l-3-3h-10l-3 3a8 8 0 0 1-14-5v-4a10 10 0 0 1 10-10z' fill='%237cf0c0'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0b111b; --bg2:#111a28; --card:#152133; --card2:#1b2a40; --line:#24354f;
+  --text:#e9eef6; --muted:#8fa1b9; --acc:#7cf0c0; --acc2:#4fb7ff; --warn:#ffcc66; --solo:#ffb36b;
+  --r:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+
+/* ---------- en-tête ---------- */
+header{position:sticky;top:0;z-index:20;background:rgba(11,17,27,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:16px;height:64px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:.02em;text-decoration:none}
+.logo svg{width:34px;height:34px}
+.logo small{display:block;font-weight:500;font-size:12px;color:var(--muted);letter-spacing:0}
+.filters{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:transparent;color:var(--muted);padding:6px 12px;border-radius:999px;font-size:13px}
+.chip:hover{color:var(--text);border-color:#3a5375}
+.chip.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+
+/* ---------- héros ---------- */
+.hero{padding:42px 0 18px}
+.hero h1{font-size:clamp(28px,4.4vw,46px);line-height:1.08;margin:0 0 10px;letter-spacing:-.01em}
+.hero h1 span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin:0;color:var(--muted);max-width:640px;font-size:16px}
+.how{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.how div{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:13px;color:var(--muted)}
+.how b{color:var(--text)}
+
+/* ---------- sections ---------- */
+section.cat{padding:26px 0 8px}
+.cat h2{display:flex;align-items:baseline;gap:10px;font-size:21px;margin:0 0 4px}
+.cat h2 .n{font-size:13px;color:var(--muted);font-weight:500}
+.cat .sub{color:var(--muted);margin:0 0 16px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(264px,1fr));gap:18px}
+
+/* ---------- cartes ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;transition:transform .18s,border-color .18s,box-shadow .18s}
+.card:hover{transform:translateY(-3px);border-color:#37557d;box-shadow:0 14px 34px rgba(0,0,0,.35)}
+.cover{position:relative;aspect-ratio:16/10;cursor:pointer;overflow:hidden;background:#0d1522}
+.cover svg{position:absolute;inset:0;width:100%;height:100%;display:block;transition:transform .4s}
+.card:hover .cover svg{transform:scale(1.04)}
+.badges{position:absolute;left:10px;bottom:10px;display:flex;gap:6px;flex-wrap:wrap}
+.badge{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(5,10,18,.72);backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.14)}
+.badge.on{color:var(--acc)} .badge.solo{color:var(--solo)} .badge.soon{color:var(--warn)}
+.body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.body h3{margin:0;font-size:17px}
+.genre{font-size:12.5px;color:var(--muted);margin-top:-6px}
+.desc{margin:0;color:#c5d1e0;font-size:14px;flex:1}
+.meta{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.btns{display:flex;gap:8px;margin-top:4px}
+.btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;padding:9px 12px;font-weight:700;font-size:14px;text-decoration:none;border:1px solid transparent;white-space:nowrap}
+.btn.play{background:var(--acc);color:#06281b}
+.btn.play:hover{filter:brightness(1.08)}
+.btn.dl{background:var(--card2);border-color:#2e4566;color:var(--text)}
+.btn.dl:hover{border-color:#4b6d99}
+.btn.off{opacity:.45;pointer-events:none}
+.btn .sz{font-weight:500;color:var(--muted);font-size:12px}
+.btn.play .sz{color:#1c6b4c}
+
+/* ---------- récemment joués ---------- */
+.recent{display:flex;gap:10px;flex-wrap:wrap}
+.recent button{display:flex;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:6px 12px 6px 6px;color:var(--text)}
+.recent button:hover{border-color:#3a5375}
+.recent i{width:38px;height:26px;border-radius:6px;overflow:hidden;display:block}
+.recent i svg{width:100%;height:100%;display:block}
+
+/* ---------- fiche détaillée ---------- */
+dialog{border:0;padding:0;border-radius:18px;background:var(--bg2);color:var(--text);width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 40px);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+dialog::backdrop{background:rgba(3,6,12,.72);backdrop-filter:blur(3px)}
+.dcover{position:relative;aspect-ratio:16/7;overflow:hidden}
+.dcover svg{width:100%;height:100%;display:block}
+.dclose{position:absolute;right:12px;top:12px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:18px}
+.dbody{padding:18px 22px 22px}
+.dbody h2{margin:0 0 2px;font-size:24px}
+.dbody h4{margin:16px 0 6px;font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.dbody ul,.dbody ol{margin:0;padding-left:20px;color:#cfd9e6}
+.dbody li{margin:3px 0}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}
+kbd{background:#0d1522;border:1px solid #2e4566;border-bottom-width:2px;border-radius:5px;padding:1px 6px;font:12.5px ui-monospace,Consolas,monospace;white-space:nowrap}
+.note{background:#1d2a1f;border:1px solid #2f5a3a;border-radius:10px;padding:8px 12px;font-size:13px;color:#cfe8d5;margin-top:12px}
+.note.w{background:#2a2414;border-color:#5a4a22;color:#f1e2bb}
+
+/* ---------- lecteur intégré ---------- */
+#player{position:fixed;inset:0;z-index:50;background:#000;display:none;flex-direction:column}
+#player.on{display:flex}
+.pbar{display:flex;align-items:center;gap:10px;height:44px;padding:0 10px;background:#0b111b;border-bottom:1px solid var(--line)}
+.pbar b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbar button,.pbar a{background:var(--card2);border:1px solid #2e4566;color:var(--text);border-radius:8px;padding:5px 10px;font-size:13px;text-decoration:none}
+#frame{flex:1;width:100%;border:0;background:#000}
+
+footer{margin-top:40px;padding:26px 0 40px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+footer p{margin:4px 0}
+.empty{color:var(--muted);padding:20px;border:1px dashed var(--line);border-radius:var(--r);text-align:center}
+@media (max-width:640px){.top{height:auto;padding:10px 0;flex-wrap:wrap}.filters{margin-left:0}.hero{padding-top:26px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <a class="logo" href="#">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#152133"/><path d="M20 24h24a10 10 0 0 1 10 10v4a8 8 0 0 1-14 5l-3-3h-10l-3 3a8 8 0 0 1-14-5v-4a10 10 0 0 1 10-10z" fill="#7cf0c0"/><circle cx="22" cy="34" r="3" fill="#152133"/><circle cx="42" cy="31" r="2.3" fill="#152133"/><circle cx="46" cy="36" r="2.3" fill="#152133"/></svg>
+      <span>Jeux IA<small>la salle de jeux</small></span>
+    </a>
+    <nav class="filters" id="filters" aria-label="Filtrer les jeux">
+      <button class="chip on" data-f="tous">Tous</button>
+      <button class="chip" data-f="enligne">🌐 En ligne</button>
+      <button class="chip" data-f="gestion">📈 Gestion</button>
+      <button class="chip" data-f="navigateur">▶ Dans le navigateur</button>
+      <button class="chip" data-f="windows">🪟 Windows</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <h1>Tous mes jeux, <span>au même endroit.</span></h1>
+    <p>Lance-les directement dans le navigateur ou télécharge-les. Les jeux en ligne se jouent jusqu'à 4, chacun sur son ordinateur : un code de salon suffit, rien à installer pour les jeux navigateur.</p>
+    <div class="how">
+      <div>▶ <b>Jouer</b> : le jeu s'ouvre ici, sans installation</div>
+      <div>⬇ <b>Télécharger</b> : pour jouer sans connexion ou sur Windows</div>
+      <div>🌐 <b>En ligne</b> : partie rapide ou code de salon à partager</div>
+    </div>
+  </div>
+  <section class="cat" id="recentSec" hidden>
+    <h2>Récemment joués</h2>
+    <div class="recent" id="recent"></div>
+  </section>
+  <div id="cats"></div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Jeux IA : jeux créés avec Claude. Les jeux en ligne relient les joueurs directement de navigateur à navigateur (PeerJS) ou par Unity Relay pour les jeux Windows : pas de compte, pas de serveur à louer.</p>
+    <p>Jeux Windows : au premier lancement, si Windows affiche « Windows a protégé votre ordinateur », clique sur <i>Informations complémentaires</i> puis <i>Exécuter quand même</i> (les jeux ne sont pas signés).</p>
+  </div>
+</footer>
+
+<dialog id="detail"></dialog>
+<div id="player" role="dialog" aria-label="Jeu en cours">
+  <div class="pbar">
+    <button id="pBack">← Salle de jeux</button>
+    <b id="pTitle"></b>
+    <button id="pFull">⛶ Plein écran</button>
+    <a id="pNew" target="_blank" rel="noopener">Nouvel onglet ↗</a>
+  </div>
+  <iframe id="frame" title="Jeu" allow="fullscreen; gamepad; autoplay" allowfullscreen></iframe>
+</div>
+
+<script>
+'use strict';
+/* =================================================================
+   CATALOGUE DES JEUX
+   Pour ajouter un jeu : un objet de plus dans JEUX (voir README.md).
+   ================================================================= */
+const GH = 'https://github.com/elioklaiber-spec';
+const CATS = [
+  { id: 'enligne', titre: 'Jeux en ligne', sub: 'Jusqu’à 4 joueurs, chacun chez soi. Les places libres sont jouées par l’IA quand le jeu le permet.' },
+  { id: 'gestion', titre: 'Jeux de gestion (solo)', sub: 'Construis ton empire à ton rythme. Ta partie est enregistrée dans ton navigateur.' },
+];
+const JEUX = [
+  {
+    id: 'aubeval', cat: 'enligne', titre: 'Les Chroniques d’Aubeval', genre: 'Aventure 2D rétro · action-RPG',
+    desc: 'Explore la campagne d’Aubeval, ses villages, ses grottes et ses donjons, et affronte le Baron Rodric. En coop jusqu’à 4.',
+    joueurs: 'Solo · coop 2 sur un clavier · en ligne 2 à 4',
+    jouer: 'jeux/aubeval/index.html', dl: 'telechargements/chroniques-d-aubeval.zip', plateformes: ['navigateur'],
+    long: ['Un vrai jeu d’aventure en pixel art : quêtes principales et secondaires, marchés, diligence, cheval, 4 régions avec leur boss et des grottes secrètes.',
+      'En ligne, l’hôte choisit les héros puis lance la partie (nouvelle ou sauvegarde). Un joueur peut arriver en cours de route ; la difficulté s’adapte au nombre de héros.'],
+    touches: [['ZQSD / flèches', 'se déplacer'], ['Espace / clic', 'attaquer (maintenir : attaque chargée)'], ['Maj', 'esquive'], ['R', 'potion'], ['H', 'cheval (campagne)'], ['E / Entrée', 'parler, interagir'], ['M', 'carte'], ['J', 'journal des quêtes'], ['Échap', 'pause']],
+    enligne: ['Écran titre → « Coop EN LIGNE (2 à 4 joueurs) » → choisis ton pseudo.', '« Partie rapide » pour rejoindre des inconnus, ou « Créer un salon privé » et donne le code à tes amis.', 'Tes amis choisissent « Rejoindre avec un code ». L’hôte lance la partie dès que vous êtes au moins 2.'],
+  },
+  {
+    id: 'echecs', cat: 'enligne', titre: 'Échecs 1v1v1v1', genre: 'Échecs à 4 joueurs · plateau en croix',
+    desc: 'Quatre armées, un plateau 14×14 et un seul survivant. Capture le roi d’un adversaire pour l’éliminer.',
+    joueurs: '4 sur le même écran · contre l’IA · en ligne 2 à 4',
+    jouer: 'jeux/echecs/index.html', dl: 'telechargements/echecs-4-joueurs.zip', plateformes: ['navigateur'],
+    long: ['Rouge, Bleu, Jaune et Vert jouent dans le sens des aiguilles d’une montre. Pas d’échec et mat : on capture le roi. Le dernier roi debout gagne.',
+      'Mode classé avec rangs (du « Pion Patate » au « Dieu du Damier ») contre l’IA ou en ligne. Les places vides en ligne sont jouées par l’IA, qui reprend aussi la place d’un joueur déconnecté.'],
+    touches: [['Clic', 'choisir une pièce puis sa case d’arrivée']],
+    enligne: ['Menu → « En ligne » → pseudo → un code de salon (ou 🎲 pour en tirer un).', '« Partie amicale » ou « Partie classée » : tes amis tapent le même code et choisissent le même type de partie.', 'Le premier arrivé héberge et lance la partie, avec le niveau des IA pour les places vides.'],
+  },
+  {
+    id: 'frostline', cat: 'enligne', titre: 'Frostline', genre: 'Hockey sur glace physique · 3D',
+    desc: 'Patinage à base de forces, crosse pilotée à la souris et vrai palet physique. Trois patinoires, gardiens et coéquipiers IA.',
+    joueurs: 'Solo contre l’IA (en ligne 2 à 4 : bientôt)',
+    dl: GH + '/jeux-ia/releases/latest/download/Frostline.zip', plateformes: ['windows'], bientotEnLigne: true,
+    long: ['Il n’y a pas de bouton « tirer » : la puissance d’un tir vient de la vitesse réelle de ta palette au contact du palet.',
+      'Matchs en 1 contre 1, 2 contre 2 ou 3 contre 3, de 1 à 3 périodes, prolongation en mort subite. Trois patinoires.'],
+    touches: [['Z / S', 'patiner, freiner'], ['Q / D', 'tourner'], ['Souris', 'déplacer la palette'], ['Balayage rapide', 'tirer, passer'], ['Clic gauche', 'ouvrir la palette (lever le palet)'], ['Maj', 'sprint'], ['Espace', 'arrêt chasse-neige'], ['Échap', 'pause'], ['Manette Xbox', 'prise en charge']],
+    enligne: ['Menu principal → « Jouer en ligne ».', '« Créer une partie » : tu reçois un code à donner à tes amis (jusqu’à 4 joueurs, IA pour compléter les équipes).', 'Tes amis choisissent « Rejoindre » et tapent le code.'],
+    windows: true,
+  },
+  {
+    id: 'horror', cat: 'enligne', titre: 'Horror Tower', genre: 'Horreur à la première personne · 3D',
+    desc: 'Un immeuble abandonné de 10 étages, plongé dans le noir. Trouve l’escalier de chaque étage et fuis par le toit… sans te faire attraper.',
+    joueurs: 'Solo · en ligne 2 à 4',
+    dl: GH + '/horror-tower/releases/latest/download/HorrorTower.zip', taille: '37 Mo', plateformes: ['windows'], page: GH + '/horror-tower',
+    long: ['Chaque étage est un labyrinthe de 100 pièces généré au hasard. Lampe de poche capricieuse, 5 espèces de monstres, screamers et coupures de courant.',
+      'En ligne, plus vous êtes nombreux, plus les monstres sont nombreux, rapides et résistants.'],
+    touches: [['ZQSD / WASD', 'se déplacer'], ['Maj', 'courir'], ['Souris', 'regarder'], ['Molette', 'lampe ↔ pistolet'], ['Clic gauche', 'tirer'], ['Clic droit', 'concentration (ralenti)'], ['R', 'recharger'], ['E', 'monter dans l’hélicoptère'], ['Échap', 'pause']],
+    enligne: ['Menu → « Jouer en ligne » → pseudo + tenue → « Rechercher une partie ».', 'Dès que 2 joueurs sont réunis, la partie démarre 10 secondes plus tard (2, 3 ou 4 joueurs).'],
+    windows: true,
+  },
+  {
+    id: 'cruise', cat: 'gestion', titre: 'Cruise Line Manager', genre: 'Gestion · compagnie de croisières',
+    desc: 'Fonde ta compagnie, commande tes paquebots à Saint-Nazaire ou à Turku et trace leurs croisières sur la carte du monde.',
+    joueurs: 'Solo', jouer: 'jeux/cruise-line-manager/index.html', dl: 'telechargements/cruise-line-manager.zip', plateformes: ['navigateur'],
+    long: ['Choisis ton pays et tes sièges, nomme ta compagnie, puis fais construire tes navires et suis leur construction en direct.',
+      'Chaque croisière rapporte 1 000 € par passager et par nuit. Le temps continue même quand tu fermes le jeu. Marche aussi sur iPhone (ajouter à l’écran d’accueil).'],
+    touches: [['Souris / doigt', 'tout se joue en cliquant']],
+  },
+  {
+    id: 'stellar', cat: 'gestion', titre: 'Stellar Lines Tycoon', genre: 'Gestion · transport spatial',
+    desc: 'Bâtis la plus grande compagnie de transport spatial de la galaxie. En cours de création.',
+    joueurs: 'Solo', plateformes: ['navigateur'], bientot: true,
+    long: ['Ce jeu est en cours de création : il apparaîtra ici dès qu’il sera prêt.'],
+  },
+];
+
+/* =================================================================
+   JAQUETTES (dessins SVG)
+   ================================================================= */
+const COVERS = {
+  aubeval: () => `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="au1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3d7a"/><stop offset=".55" stop-color="#e98b5a"/><stop offset="1" stop-color="#f6c66b"/></linearGradient></defs>
+    <rect width="320" height="200" fill="url(#au1)"/><circle cx="238" cy="84" r="26" fill="#ffe7a3"/>
+    <path d="M0 132l40-28 34 20 44-36 52 40 40-26 52 34 58-30v94H0z" fill="#4a3f6b"/><path d="M0 150l60-20 50 14 60-24 70 26 80-18v72H0z" fill="#2f6b4a"/>
+    <g fill="#26204a"><rect x="150" y="84" width="34" height="48"/><rect x="146" y="76" width="8" height="10"/><rect x="160" y="76" width="8" height="10"/><rect x="174" y="76" width="8" height="10"/><rect x="190" y="98" width="22" height="34"/><rect x="188" y="92" width="6" height="8"/><rect x="198" y="92" width="6" height="8"/><rect x="206" y="92" width="6" height="8"/></g>
+    <rect x="0" y="168" width="320" height="32" fill="#7a5a34"/><rect x="0" y="168" width="320" height="4" fill="#9b7646"/>
+    <g transform="translate(64 128) scale(3)" shape-rendering="crispEdges"><rect x="3" y="0" width="6" height="3" fill="#6b3a1e"/><rect x="3" y="3" width="6" height="4" fill="#f2c49b"/><rect x="2" y="7" width="8" height="7" fill="#2a6bd1"/><rect x="0" y="7" width="2" height="9" fill="#b02a2a"/><rect x="3" y="14" width="2" height="4" fill="#3a2a1a"/><rect x="7" y="14" width="2" height="4" fill="#3a2a1a"/><rect x="10" y="2" width="2" height="11" fill="#dfe6f0"/><rect x="9" y="11" width="4" height="1" fill="#c9a23a"/></g>
+    <g transform="translate(104 131) scale(3)" shape-rendering="crispEdges"><rect x="2" y="0" width="8" height="5" fill="#e8b840"/><rect x="3" y="2" width="6" height="4" fill="#f2c49b"/><rect x="2" y="6" width="8" height="8" fill="#8a2ad1"/><rect x="10" y="6" width="2" height="9" fill="#2a8a6a"/><rect x="3" y="14" width="6" height="3" fill="#8a2ad1"/></g>
+    <text x="16" y="34" font-family="monospace" font-weight="700" font-size="17" fill="#fff6d8" stroke="#3a2052" stroke-width="3" paint-order="stroke">LES CHRONIQUES</text><text x="16" y="58" font-family="monospace" font-weight="700" font-size="24" fill="#ffd23a" stroke="#3a2052" stroke-width="4" paint-order="stroke">D'AUBEVAL</text></svg>`,
+  echecs: () => {
+    const N = 14, c = 11.5, ox = 160 - N * c / 2, oy = 100 - N * c / 2; let sq = '';
+    for (let r = 0; r < N; r++) for (let k = 0; k < N; k++) { if ((r < 3 || r > 10) && (k < 3 || k > 10)) continue; sq += `<rect x="${ox + k * c}" y="${oy + r * c}" width="${c}" height="${c}" fill="${(r + k) % 2 ? '#a98b63' : '#e8dcc0'}"/>`; }
+    const pc = (x, y, s, col) => `<text x="${x}" y="${y}" font-size="${s}" text-anchor="middle" fill="${col}" stroke="#111" stroke-width="1.2" paint-order="stroke">♚</text>`;
+    return `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="ec1"><stop offset="0" stop-color="#2c3340"/><stop offset="1" stop-color="#14181f"/></radialGradient></defs><rect width="320" height="200" fill="url(#ec1)"/>
+      <g transform="rotate(8 160 100)">${sq}</g>${pc(160, 194, 44, '#e53935')}${pc(36, 116, 40, '#1e88e5')}${pc(160, 50, 40, '#fdd835')}${pc(286, 116, 40, '#43a047')}
+      <text x="16" y="30" font-weight="900" font-size="21" fill="#fff" font-family="system-ui,sans-serif">1v1v1v1</text></svg>`;
+  },
+  frostline: () => `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="fr1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1830"/><stop offset=".45" stop-color="#1b3a66"/><stop offset=".46" stop-color="#d9eaf6"/><stop offset="1" stop-color="#eef6fc"/></linearGradient></defs>
+    <rect width="320" height="200" fill="url(#fr1)"/><g fill="#ffffff" opacity=".85"><circle cx="40" cy="20" r="3"/><circle cx="110" cy="14" r="3"/><circle cx="180" cy="20" r="3"/><circle cx="250" cy="14" r="3"/></g>
+    <path d="M0 92h320" stroke="#c63b3b" stroke-width="5"/><path d="M80 92v108M240 92v108" stroke="#2a62c9" stroke-width="5" opacity=".9"/><ellipse cx="160" cy="150" rx="40" ry="14" fill="none" stroke="#2a62c9" stroke-width="3"/>
+    <rect x="12" y="86" width="296" height="10" fill="#f8fbff" opacity=".6"/>
+    <path d="M196 96l-50 78" stroke="#1c1c1c" stroke-width="7" stroke-linecap="round"/><path d="M146 174l-30 4" stroke="#1c1c1c" stroke-width="9" stroke-linecap="round"/>
+    <ellipse cx="96" cy="182" rx="13" ry="5" fill="#111"/><ellipse cx="96" cy="179" rx="13" ry="5" fill="#2a2a2a"/>
+    <g stroke="#9fc3e6" stroke-width="2" opacity=".8"><path d="M118 178h-40M122 172h-32M116 186h-30"/></g>
+    <text x="16" y="44" font-weight="900" font-style="italic" font-size="30" fill="#fff" font-family="system-ui,sans-serif" letter-spacing="1">FROSTLINE</text><text x="18" y="64" font-size="12" fill="#9fc3e6" font-family="system-ui,sans-serif">HOCKEY SUR GLACE PHYSIQUE</text></svg>`,
+  horror: () => `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="ho1" cx=".72" cy=".55" r=".5"><stop offset="0" stop-color="#f4e9b0" stop-opacity=".9"/><stop offset=".4" stop-color="#b8a35a" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><linearGradient id="ho2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#090b10"/><stop offset="1" stop-color="#151a12"/></linearGradient></defs>
+    <rect width="320" height="200" fill="url(#ho2)"/><g fill="#1a1f27">${Array.from({ length: 10 }, (_, i) => `<rect x="34" y="${190 - (i + 1) * 17}" width="92" height="15"/>`).join('')}</g>
+    <g fill="#0a0c10">${Array.from({ length: 30 }, (_, i) => `<rect x="${40 + (i % 3) * 28}" y="${196 - ((i / 3 | 0) + 1) * 17}" width="16" height="9"/>`).join('')}</g><rect x="96" y="${190 - 4 * 17 + 3}" width="16" height="9" fill="#c9e86a" opacity=".55"/>
+    <path d="M320 70L190 112 320 160z" fill="url(#ho1)"/><circle cx="232" cy="110" r="44" fill="url(#ho1)"/>
+    <g fill="#ff3b2f"><circle cx="226" cy="106" r="3"/><circle cx="240" cy="106" r="3"/></g><path d="M216 150c6-22 30-22 36 0" fill="#06070a" opacity=".85"/>
+    <text x="150" y="40" font-weight="900" font-size="27" fill="#d9d2c0" font-family="Georgia,serif" letter-spacing="2">HORROR</text><text x="150" y="68" font-weight="900" font-size="27" fill="#b31b1b" font-family="Georgia,serif" letter-spacing="2">TOWER</text></svg>`,
+  cruise: () => `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="cr1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb37a"/><stop offset=".5" stop-color="#ffd9a8"/><stop offset=".51" stop-color="#2a6f97"/><stop offset="1" stop-color="#0b3a5a"/></linearGradient></defs>
+    <rect width="320" height="200" fill="url(#cr1)"/><circle cx="246" cy="86" r="22" fill="#fff1c9"/>
+    <g transform="translate(36 70)"><path d="M0 52h232l-20 30H22z" fill="#0b1f3a"/><path d="M0 52h232l-4 6H4z" fill="#e8622c"/><rect x="26" y="30" width="186" height="22" rx="3" fill="#fff"/><rect x="46" y="14" width="150" height="17" rx="3" fill="#fff"/><rect x="70" y="0" width="100" height="15" rx="3" fill="#fff"/>
+      <g fill="#2a6f97">${Array.from({ length: 16 }, (_, i) => `<rect x="${32 + i * 11}" y="38" width="6" height="5" rx="1"/>`).join('')}${Array.from({ length: 12 }, (_, i) => `<rect x="${54 + i * 11.5}" y="20" width="6" height="5" rx="1"/>`).join('')}</g>
+      <rect x="150" y="-14" width="16" height="16" rx="2" fill="#e8622c"/><rect x="150" y="-14" width="16" height="4" fill="#0b1f3a"/></g>
+    <path d="M10 160c30-6 60 6 90 0s60-6 90 0 60 6 120 0" stroke="#bfe3f5" stroke-width="2" fill="none" opacity=".6"/>
+    <text x="16" y="34" font-weight="900" font-size="20" fill="#0b1f3a" font-family="system-ui,sans-serif" letter-spacing="1">CRUISE LINE</text><text x="16" y="56" font-weight="900" font-size="20" fill="#e8622c" font-family="system-ui,sans-serif" letter-spacing="1">MANAGER</text></svg>`,
+  stellar: () => `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="st1" cx=".7" cy=".3"><stop offset="0" stop-color="#3b2a7a"/><stop offset="1" stop-color="#070914"/></radialGradient><radialGradient id="st2"><stop offset="0" stop-color="#ffcf7a"/><stop offset="1" stop-color="#c2562a"/></radialGradient></defs>
+    <rect width="320" height="200" fill="url(#st1)"/><g fill="#fff">${Array.from({ length: 40 }, (_, i) => `<circle cx="${(i * 73) % 320}" cy="${(i * 41) % 200}" r="${i % 5 ? .8 : 1.5}" opacity="${.4 + (i % 4) * .15}"/>`).join('')}</g>
+    <circle cx="250" cy="70" r="36" fill="url(#st2)"/><ellipse cx="250" cy="70" rx="60" ry="10" fill="none" stroke="#ffd9a0" stroke-width="3" opacity=".7"/><circle cx="70" cy="150" r="16" fill="#3fa7d6"/>
+    <path d="M70 150C130 120 190 100 250 70" stroke="#7cf0c0" stroke-width="1.5" stroke-dasharray="5 5" fill="none"/>
+    <g transform="translate(150 106) rotate(-24)"><path d="M0 -6h26l8 6-8 6H0z" fill="#e6ecf5"/><path d="M4 -6l-8-8h8zM4 6l-8 8h8z" fill="#7cf0c0"/><circle cx="20" cy="0" r="2.5" fill="#4fb7ff"/><path d="M0 -3l-12 3 12 3z" fill="#ffb36b"/></g>
+    <text x="16" y="34" font-weight="900" font-size="20" fill="#fff" font-family="system-ui,sans-serif" letter-spacing="2">STELLAR LINES</text><text x="16" y="56" font-weight="900" font-size="20" fill="#7cf0c0" font-family="system-ui,sans-serif" letter-spacing="2">TYCOON</text></svg>`,
+};
+
+/* =================================================================
+   AFFICHAGE
+   ================================================================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let TAILLES = {}, filtre = 'tous';
+const taille = j => j.taille || TAILLES[j.id] || '';
+const isOnline = j => j.cat === 'enligne';
+
+function badges(j) {
+  const b = [];
+  if (j.bientot) b.push('<span class="badge soon">Bientôt</span>');
+  b.push(j.bientotEnLigne ? '<span class="badge soon">🌐 En ligne : bientôt</span>' : isOnline(j) ? '<span class="badge on">🌐 En ligne · 4 max</span>' : '<span class="badge solo">👤 Solo</span>');
+  if (j.plateformes.includes('windows')) b.push('<span class="badge">🪟 Windows</span>');
+  else b.push('<span class="badge">▶ Navigateur</span>');
+  return b.join('');
+}
+function boutons(j) {
+  if (j.bientot) return '<span class="btn dl off">En cours de création</span>';
+  let h = '';
+  if (j.jouer) h += `<button class="btn play" data-play="${j.id}">▶ Jouer</button>`;
+  if (j.dl) h += `<a class="btn ${j.jouer ? 'dl' : 'play'}" href="${esc(j.dl)}" download data-dl="${j.id}">⬇ Télécharger${taille(j) ? ` <span class="sz">${taille(j)}</span>` : ''}</a>`;
+  return h;
+}
+function carte(j) {
+  return `<article class="card" data-id="${j.id}">
+    <div class="cover" data-open="${j.id}" role="button" tabindex="0" aria-label="Fiche de ${esc(j.titre)}">${COVERS[j.id] ? COVERS[j.id]() : ''}<div class="badges">${badges(j)}</div></div>
+    <div class="body"><h3>${esc(j.titre)}</h3><div class="genre">${esc(j.genre)}</div>
+      <p class="desc">${esc(j.desc)}</p>
+      <div class="meta"><span>👥 ${esc(j.joueurs)}</span></div>
+      <div class="btns">${boutons(j)}</div></div></article>`;
+}
+function visible(j) {
+  if (filtre === 'tous') return true;
+  if (filtre === 'enligne' || filtre === 'gestion') return j.cat === filtre;
+  return j.plateformes.includes(filtre);
+}
+function render() {
+  $('#cats').innerHTML = CATS.map(c => {
+    const l = JEUX.filter(j => j.cat === c.id && visible(j));
+    if (!l.length) return '';
+    return `<section class="cat" id="cat-${c.id}"><h2>${esc(c.titre)} <span class="n">${l.length} jeu${l.length > 1 ? 'x' : ''}</span></h2><p class="sub">${esc(c.sub)}</p><div class="grid">${l.map(carte).join('')}</div></section>`;
+  }).join('') || '<p class="empty">Aucun jeu dans ce filtre.</p>';
+  renderRecent();
+}
+function renderRecent() {
+  let r = []; try { r = JSON.parse(localStorage.getItem('jeuxia.recent') || '[]'); } catch (e) {}
+  r = r.map(id => JEUX.find(j => j.id === id)).filter(j => j && j.jouer);
+  $('#recentSec').hidden = !r.length;
+  $('#recent').innerHTML = r.map(j => `<button data-play="${j.id}"><i>${COVERS[j.id]()}</i>${esc(j.titre)}</button>`).join('');
+}
+function noteRecent(id) {
+  let r = []; try { r = JSON.parse(localStorage.getItem('jeuxia.recent') || '[]'); } catch (e) {}
+  r = [id, ...r.filter(x => x !== id)].slice(0, 4);
+  try { localStorage.setItem('jeuxia.recent', JSON.stringify(r)); } catch (e) {}
+}
+
+/* ---------- fiche ---------- */
+function ouvrirFiche(id) {
+  const j = JEUX.find(x => x.id === id); if (!j) return;
+  const d = $('#detail');
+  d.innerHTML = `<div class="dcover">${COVERS[j.id]().replace('xMidYMid slice', 'xMidYMin slice')}<button class="dclose" data-close aria-label="Fermer">✕</button></div>
+    <div class="dbody"><h2>${esc(j.titre)}</h2><div class="genre">${esc(j.genre)} · 👥 ${esc(j.joueurs)}</div>
+      ${(j.long || []).map(p => `<p>${esc(p)}</p>`).join('')}
+      ${j.bientotEnLigne ? '<div class="note w">🌐 Le mode en ligne de ce jeu est en préparation : pour l’instant, il se joue en solo contre l’IA.</div>' : ''}
+      ${j.enligne && !j.bientotEnLigne ? `<h4>🌐 Jouer en ligne</h4><ol>${j.enligne.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}
+      ${j.touches ? `<h4>Commandes</h4><div class="keys">${j.touches.map(([k, v]) => `<span><kbd>${esc(k)}</kbd></span><span>${esc(v)}</span>`).join('')}</div>` : ''}
+      ${j.windows ? `<div class="note w">🪟 Windows 10/11 64 bits. Décompresse le zip (clic droit → <i>Extraire tout</i>) puis lance le fichier .exe. Si Windows affiche « Windows a protégé votre ordinateur » : <i>Informations complémentaires</i> → <i>Exécuter quand même</i>.</div>` : ''}
+      ${isOnline(j) && !j.windows ? '<div class="note">Le jeu en ligne passe directement d’un navigateur à l’autre : il faut juste Internet, pas de compte.</div>' : ''}
+      <div class="btns" style="margin-top:16px">${boutons(j)}${j.page ? `<a class="btn dl" href="${esc(j.page)}" target="_blank" rel="noopener">Page GitHub ↗</a>` : ''}</div>
+    </div>`;
+  d.showModal();
+}
+
+/* ---------- lecteur ---------- */
+function jouer(id) {
+  const j = JEUX.find(x => x.id === id); if (!j || !j.jouer) return;
+  if ($('#detail').open) $('#detail').close();
+  noteRecent(id);
+  $('#pTitle').textContent = j.titre;
+  $('#pNew').href = j.jouer;
+  $('#frame').src = j.jouer;
+  $('#player').classList.add('on');
+  document.body.style.overflow = 'hidden';
+  history.pushState({ jeu: id }, '', '#jouer=' + id);
+  setTimeout(() => { try { $('#frame').focus(); } catch (e) {} }, 300);
+}
+function fermerJeu(fromHistory) {
+  if (!$('#player').classList.contains('on')) return;
+  $('#player').classList.remove('on');
+  $('#frame').src = 'about:blank';
+  document.body.style.overflow = '';
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  if (!fromHistory) history.back();
+  renderRecent();
+}
+
+document.addEventListener('click', e => {
+  const t = e.target;
+  const p = t.closest('[data-play]'); if (p) { jouer(p.dataset.play); return; }
+  const o = t.closest('[data-open]'); if (o) { ouvrirFiche(o.dataset.open); return; }
+  const f = t.closest('[data-f]');
+  if (f) { filtre = f.dataset.f; document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === f)); render(); return; }
+  if (t.closest('[data-close]') || t === $('#detail')) { $('#detail').close(); return; }
+  const c = t.closest('.card');
+  if (c && !t.closest('a,button')) ouvrirFiche(c.dataset.id);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-open]')) ouvrirFiche(e.target.dataset.open); });
+$('#pBack').onclick = () => fermerJeu(false);
+$('#pFull').onclick = () => { const el = $('#player'); (document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen()).catch(() => {}); };
+addEventListener('popstate', () => fermerJeu(true));
+
+render();
+fetch('telechargements/tailles.json').then(r => r.ok ? r.json() : {}).then(t => { TAILLES = t || {}; render(); }).catch(() => {});
+const h = location.hash.match(/^#jouer=(\w+)/);
+if (h && JEUX.some(j => j.id === h[1] && j.jouer)) { history.replaceState(null, '', location.pathname); jouer(h[1]); }
+</script>
+</body>
+</html>
