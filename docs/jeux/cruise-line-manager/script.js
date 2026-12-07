@@ -1713,7 +1713,7 @@ function openMobileMenu() {
       ${item('port', '⚓', 'Mon port', 'Plan du port et des quais')}
       ${item('island', '🏝️', 'Mon île', 'Le quai de ton île privée')}
       ${item('hqs', '🏢', 'Mes sièges', `${hqList().length}/${MAX_HQ} sièges`)}
-      ${item('recall', '🛑', 'Rappel général', 'Ramener tous les navires', 'red')}
+      ${item('recall', '🛑', 'Rappel général', 'Tous au siège principal', 'red')}
       ${item('edit', '✏️', 'Ma compagnie', 'Nom, logo et couleur')}
       ${item('home', '🏠', 'Accueil', 'Écran titre')}
     </div>
@@ -1910,7 +1910,7 @@ function askMoveHQ() {
   const list = hqList();
   const free = COUNTRIES.map(c => `<optgroup label="${esc(c.name)}">${c.ports.filter(p => !list.includes(p.id)).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</optgroup>`).join('');
   openModal(`<h2>🏢 Mes sièges (${list.length}/${MAX_HQ})</h2>
-    <p>Ta compagnie peut avoir jusqu’à ${MAX_HQ} sièges dans le monde. Le siège principal ⭐ est ton port d’attache : il est proposé par défaut. À chaque commande, tu choisis le siège de livraison du navire : c’est là qu’il rentrera lors d’un rappel général.</p>
+    <p>Ta compagnie peut avoir jusqu’à ${MAX_HQ} sièges dans le monde. Le siège principal ⭐ est ton port d’attache : il est proposé par défaut. À chaque commande, tu choisis le siège de livraison du navire. Lors d’un rappel général, tous les navires rentrent au siège principal ⭐.</p>
     <div class="hqlist">${list.map((id, i) => `
       <div class="hqrow"><div class="hqpin sm" style="background:${S.company.color}">${S.company.emblem}</div>
         <div class="nm"><b>${esc(portById(id).name)}</b><small>${esc(portById(id).land)}${i === 0 ? ' · ⭐ siège principal' : ''}</small></div>
@@ -1948,12 +1948,14 @@ function makeVoyageFrom(pos, toPort, start) {
   const nm = cum[cum.length - 1];
   return { path, cum, nm, start, end: start + voyageSeconds(nm) * 1000, to: toPort, recall: true };
 }
+/** Rappel général : tous les navires rentrent au siège principal (le siège officiel de départ). */
 function askRecallAll() {
-  const busy = S.fleet.filter(f => f.status === 'cruise' || f.status === 'voyage' || (f.status === 'port' && shipAt(f) !== shipBase(f)));
-  if (!busy.length) { toast('Tous tes navires sont déjà à quai au siège.'); return; }
+  const home = S.portId;
+  const busy = S.fleet.filter(f => f.status === 'cruise' || f.status === 'voyage' || (f.status === 'port' && shipAt(f) !== home));
+  if (!busy.length) { toast(`Tous tes navires sont déjà à quai au siège principal, à ${esc(homePort().name)}.`); return; }
   openModal(`<h2>🛑 Rappel général</h2>
-    <p>Toutes les croisières en cours s’arrêtent et <b>${busy.length} navire${busy.length > 1 ? 's' : ''}</b> rentre${busy.length > 1 ? 'nt' : ''} à son siège de rattachement :</p>
-    <ul class="recall-list">${busy.map(f => `<li><b>${esc(f.name)}</b> → ${esc(portById(shipBase(f)).name)}</li>`).join('')}</ul>
+    <p>Toutes les croisières en cours s’arrêtent et <b>${busy.length} navire${busy.length > 1 ? 's' : ''}</b> rentre${busy.length > 1 ? 'nt' : ''} au <b>siège principal ⭐ ${esc(homePort().name)}</b> :</p>
+    <ul class="recall-list">${busy.map(f => `<li><b>${esc(f.name)}</b> → ${esc(homePort().name)}</li>`).join('')}</ul>
     <p>Attention : les croisières interrompues ne rapportent rien (les passagers sont remboursés). Chaque navire garde son itinéraire : tu pourras le relancer d’un clic avec « ▶ Relancer ».</p>
     <div class="row end" style="margin-top:16px"><button class="btn ghost" data-close>Annuler</button><button class="go red" id="recallOk">🛑 Rappeler tous les navires</button></div>`);
   $('#recallOk').onclick = () => {
@@ -1965,12 +1967,12 @@ function askRecallAll() {
       else { const p = portById(shipAt(f)); pos = [p.lat, p.lng]; }
       pos = [pos[0], ((pos[1] + 540) % 360) - 180];
       f.status = 'voyage';
-      f.voyage = makeVoyageFrom(pos, shipBase(f), now);   // retour au siège de rattachement choisi à la commande
+      f.voyage = makeVoyageFrom(pos, home, now);   // tous au siège principal
       delete f.cruise;            // l'itinéraire est conservé : on pourra relancer la même croisière
     });
     saveGame();
     closeModal();
-    toast(`🛑 Rappel général : ${busy.length} navire${busy.length > 1 ? 's rentrent' : ' rentre'} à leur siège de rattachement.`, 'good');
+    toast(`🛑 Rappel général : ${busy.length} navire${busy.length > 1 ? 's rentrent' : ' rentre'} au siège principal, à ${esc(homePort().name)}.`, 'good');
     followId = null; hqFitted = false;
     renderHQ();
   };
