@@ -735,7 +735,9 @@ function loadLevel(i,fromSave,at){
  L.chestObjs=L.chests.map((c,k)=>({x:c[0]*T+8,y:c[1]*T+8,id:i+'_'+k,item:d.loot[k]}));
  for(let k=0;k<d.n*npScale(.3);k++){for(let tries=0;tries<60;tries++){const x=i==0?L.bossP[0]+(Math.random()*60-30|0):2+Math.random()*(L.w-4)|0,y=i==0?L.bossP[1]+(Math.random()*60-30|0):2+Math.random()*(L.h-4)|0;
   if(!L.g[y]||L.g[y][x]!='.'||L.dist[y][x]<10)continue;if(i==0&&Math.hypot(x-L.bossP[0],y-L.bossP[1])>30)continue;if(d.boss&&Math.hypot(x-L.bossP[0],y-L.bossP[1])<9)continue;ents.push(makeEnemy(pick(d.enemies),x*T+8,y*T+8));break}}
- if(d.boss&&!G.bossDead[i])ents.push(makeBoss(d.boss,L.bossP[0]*T+8,L.bossP[1]*T+8));
+ if(d.boss&&!G.bossDead[i]){ents.push(makeBoss(d.boss,L.bossP[0]*T+8,L.bossP[1]*T+8));
+  const extra=Math.min(3,NP()-1),pool=['ogre','reine','troll','mage','abbe','ver'].filter(t=>t!=d.boss),ring=L.arena.filter(a=>Math.hypot(a[0]-L.bossP[0],a[1]-L.bossP[1])>=3.5);
+  for(let k=0;k<extra&&ring.length;k++){const t=pool[(i*2+k*2)%pool.length],a=ring[(k*37+11)%ring.length],b2=makeBoss(t,a[0]*T+8,a[1]*T+8);b2.hp=b2.max=Math.round(b2.max*.55);b2.lt=1;ents.push(b2)}}
  if(CHAMP[i]&&!G.bossDead[i]){G.champ=G.champ||{};[.3,.58,.86].forEach((f,k)=>{const id=i+'_'+k;if(G.champ[id])return;const s2=L.spot(f,8);const e=makeEnemy(CHAMP[i][0],s2[0]*T+8,s2[1]*T+8);
   Object.assign(e,{champ:id,cname:CHAMP[i][1].replace(/^(l'|le |la )/,m=>m[0].toUpperCase()+m.slice(1)),hp:e.hp*7,max:e.max*7,r:e.r+3,dmg:e.dmg+1,heavy:1});ents.push(e)})}
  L.exit={x:L.exitP[0]*T+8,y:L.exitP[1]*T+8,on:!d.boss||!!G.bossDead[i]};
@@ -772,12 +774,14 @@ function kill(e){talkLook=null;e.dead=1;sfx('die');burst(e.x,e.y,e.boss?'#fff':e
  if(e.champ){G.champ[e.champ]=1;gainXp(e.def.xp*10);for(let k=0;k<8;k++)pickups.push({x:e.x+rnd(-14,14),y:e.y+rnd(-14,14),type:'coin',v:4+G.lvl*3,t:0});pickups.push({x:e.x,y:e.y,type:'heart',t:0});shake=8;sfx('boom');burst(e.x,e.y,'#ffd23a',40,120,1);
   const n=champsDone(G.lvl);toast('Sceau brisé : '+n+'/3'+(n>=3?' — le repaire du gardien est ouvert !':''),'#ffd23a');if(n>=3)sfx('chest');return}
  if(!e.boss){gainXp(e.def.xp);G.kills[G.lvl]=(G.kills[G.lvl]||0)+1;if(G.kills[G.lvl]==15&&G.talked['hunt'+G.lvl])toast('Prime : 15/15 ! Retourne voir Ysolde.','#ffd23a');const n=1+(Math.random()*3|0);for(let k=0;k<n;k++)pickups.push({x:e.x+rnd(-6,6),y:e.y+rnd(-6,6),type:'coin',v:1+G.lvl,t:0});if(Math.random()<.13)pickups.push({x:e.x,y:e.y,type:'heart',t:0});if(Math.random()<.1)L.items.push({x:e.x,y:e.y,id:null,ty:Math.random()*Math.min(LOOT.length,4+G.lvl*1.3)|0});return}
+ if(ents.some(o=>o!==e&&o.boss&&!o.dead)){gainXp(40+G.lvl*15);shake=9;hitstop=.15;sfx('boom');burst(e.x,e.y,'#ffd23a',40,120,1);for(let k=0;k<8;k++)pickups.push({x:e.x+rnd(-16,16),y:e.y+rnd(-16,16),type:'coin',v:2+G.lvl,t:0});
+  const left=ents.filter(o=>o!==e&&o.boss&&!o.dead).length;bossRef=ents.find(o=>o!==e&&o.boss&&!o.dead&&o.active)||null;toast(e.name+' est vaincu ! Il reste '+left+' boss.','#ffd23a');return}
  bossRef=null;shots=[];hz=[];shake=12;hitstop=.25;sfx('boom');gainXp(60+G.lvl*30);G.bossDead[G.lvl]=1;G.maxHp+=2;healAll();
  for(const o of ents)if(!o.boss&&Math.hypot(o.x-e.x,o.y-e.y)<120&&!o.dead){o.dead=1;burst(o.x,o.y,'#fff',8)}
  for(let k=0;k<4;k++)later(.2+k*.25,()=>{burst(e.x+rnd(-14,14),e.y+rnd(-14,14),pick(['#fff','#ffd23a','#f84']),25,120,.8);sfx('boom');shake=8});
  for(let k=0;k<12;k++)pickups.push({x:e.x+rnd(-20,20),y:e.y+rnd(-20,20),type:'coin',v:3+G.lvl*2,t:0});
  const F=G.flags;
- if(e.type=='liche'){music(null);later(2,finale);return}
+ if(L.d.boss=='liche'){music(null);later(2,finale);return}
  music(L.d.song);
  if(G.lvl==0){later(1.6,()=>{G.pts+=2;G.gold+=150;sfx('chest');toast('Baron vaincu ! +150 écus, +2 points','#ffd23a');karma(1);say('',["Le Baron Rodric s'effondre. Ses brigands s'enfuient dans les collines.","Les paysans d'Aubeval pourront à nouveau labourer leurs champs en paix."])});return}
  if(L.d.parent!=null){later(1.6,()=>{L.exit.on=true;G.pts+=2;G.potions+=2;sfx('chest');toast('Boss secret vaincu ! +2 points, +2 potions','#ffd23a');
@@ -785,7 +789,7 @@ function kill(e){talkLook=null;e.dead=1;sfx('die');burst(e.x,e.y,e.boss?'#fff':e
  later(1.6,()=>{L.exit.on=true;toast('Vie max +2 — Un portail s\'ouvre !','#8ef');sfx('chest');
   const msg={sylvestre:[F.sylv?"Le Sylvestre s'agenouille. La pourriture quitte son écorce... « Merci... la forêt respire... »":"Le Sylvestre s'effondre en éclats de bois mort."],
    golem:["Le Golem se fend. Au cœur des cristaux, une lueur chaude s'éteint doucement."],
-   hydre:["Les trois têtes sombrent dans la vase. Le marais devient silencieux... enfin."]}[e.type];
+   hydre:["Les trois têtes sombrent dans la vase. Le marais devient silencieux... enfin."]}[L.d.boss]||['Le dernier gardien tombe. Le calme revient sur les lieux.'];
   say('',msg)})}
 
 // ================== FIN DE JEU ==================
@@ -898,7 +902,7 @@ function guestUpdate(dt){
  const me=myPl();if(me&&pr.Mouse0&&mouse.x>=0){const dx=mouse.x-(me.x-cam.x),dy=mouse.y-(me.y-cam.y);NET.face=Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'d':'u')}
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt}parts=parts.filter(p=>p.t>0);
  if(vista){vista.t+=dt;if(vista.t>4.5||(vista.t>.5&&P('KeyE','Enter')))vista=null}
- if(scene=='play'&&L&&G.lvl==0&&me&&L.towns){const tw=L.towns.find(t=>Math.hypot(me.x-t.x,me.y-t.y)<(t.n=="Village d'Aube"?17:10)*T);const inV=tw?tw.n:false;if(inV&&inV!==L.wasIn&&L.wasIn!==true){vista={k:'village',n:inV,t:0};sfx('lvl')}if(L.wasIn!==true||!inV)L.wasIn=inV}
+ if(scene=='play'&&L&&G.lvl==0&&me&&L.towns){const tw=L.towns.find(t=>Math.hypot(me.x-t.x,me.y-t.y)<(t.n=="Village d'Aube"?17:10)*T);const inV=tw?tw.n:false;if(inV&&inV!==L.wasIn&&L.wasIn!==true){}if(L.wasIn!==true||!inV)L.wasIn=inV}
  if(scene=='play'&&L&&pls.length){const me2=myPl(),ax=me2.x,ay=me2.y;
   cam.x+=(clamp(ax-VW/2,0,L.w*T-VW)-cam.x)*Math.min(1,dt*8);cam.y+=(clamp(ay-VH/2,0,L.h*T-VH)-cam.y)*Math.min(1,dt*8);shake=Math.max(0,shake-dt*25)}}
 function netTick(){const S=NET.salon;if(!S)return;const now=performance.now();
@@ -927,7 +931,7 @@ function update(dt){
  if(P('KeyJ')){journal(()=>menu=null);sfx('sel');return}
  if(showMap){if(P('Escape'))showMap=false;return}
  if(vista){vista.t+=dt;if(vista.t>4.5||(vista.t>.5&&OK()))vista=null;if(!G.online)return}
- if(G.lvl==0){const tw=L.towns.find(t=>Math.hypot(pls[0].x-t.x,pls[0].y-t.y)<(t.n=="Village d'Aube"?17:10)*T);const inV=tw?tw.n:false;if(inV&&inV!==L.wasIn&&L.wasIn!==true){vista={k:'village',n:inV,t:0};sfx('lvl')}if(L.wasIn!==true||!inV)L.wasIn=inV}
+ if(G.lvl==0){const tw=L.towns.find(t=>Math.hypot(pls[0].x-t.x,pls[0].y-t.y)<(t.n=="Village d'Aube"?17:10)*T);const inV=tw?tw.n:false;if(inV&&inV!==L.wasIn&&L.wasIn!==true){}if(L.wasIn!==true||!inV)L.wasIn=inV}
  fadeT=Math.max(0,fadeT-dt);L.pathT-=dt;if(L.pathT<=0){L.pathT=.4;const q=curQuest(),t=questTarget(q);L.qt=t;L.qn=q&&q.name;L.path=t?findPath(pl.x,pl.y,t.x,t.y):null}
  G.time+=dt;banner-=dt;
  for(const tm of timers)tm.t-=dt;const due=timers.filter(t=>t.t<=0);timers=timers.filter(t=>t.t>0);due.forEach(t=>t.f());
@@ -1356,7 +1360,8 @@ function drawHUD(){
  txt('A'+atkOf()+' D'+armOf(),rx-34,4,'#fcc');
  txt('Nv'+G.plvl,4,VH-11,'#fff');const need=20+G.plvl*18;R(28,VH-8,60,4,'#223');R(28,VH-8,60*G.xp/need,4,'#5cf');
  txt(L.d.short,VW-4,VH-11,'#cde','right');
- if(bossRef&&!bossRef.dead){const b=bossRef;R(60,VH-26,200,8,'#200');R(61,VH-25,198*Math.max(0,b.hp/b.max),6,b.hp<b.max/2?'#f42':'#c22');R(61,VH-25,198*Math.max(0,b.hp/b.max),2,'#f88');txt(b.name,VW/2,VH-37,'#fff','center',8)}
+ {const bs=ents.filter(e=>e.boss&&e.active&&!e.dead).slice(0,4);bs.forEach((b,k)=>{const y=VH-26-k*17;R(60,y,200,8,'#200');R(61,y+1,198*Math.max(0,b.hp/b.max),6,b.hp<b.max/2?'#f42':'#c22');R(61,y+1,198*Math.max(0,b.hp/b.max),2,'#f88');txt(b.name,VW/2,y-11,'#fff','center',8)})}
+ if(false){const b=bossRef;txt(b.name,VW/2,VH-37,'#fff','center',8)}
 }
 function mapPOIs(){const P_=[],add=(o,col,label,info)=>o&&P_.push({x:o.x,y:o.y,col,label,info});
  for(const g of L.gates)add(g,g.to>=MAIN?'#f84':'#fff',LV[g.to].name,G.bossDead[g.to]?'Boss vaincu. Lieu libéré.':g.to>=MAIN?'Lieu à explorer. '+BD[LV[g.to].boss].name+' y rôde.':'Entrée de région. Un gardien y règne.');
