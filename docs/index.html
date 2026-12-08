@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jeux IA : la salle de jeux</title>
 <meta name="description" content="Tous les jeux Jeux IA : à lancer dans le navigateur ou à télécharger, en ligne jusqu'à 4 joueurs.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101826'/%3E%3Cpath d='M20 24h24a10 10 0 0 1 10 10v4a8 8 0 0 1-14 5l-3-3h-10l-3 3a8 8 0 0 1-14-5v-4a10 10 0 0 1 10-10z' fill='%237cf0c0'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Cpath d='M20 24h24a10 10 0 0 1 10 10v4a8 8 0 0 1-14 5l-3-3h-10l-3 3a8 8 0 0 1-14-5v-4a10 10 0 0 1 10-10z' fill='%23fff'/%3E%3C/svg%3E">
 <style>
 :root{
-  --bg:#0b111b; --bg2:#111a28; --card:#152133; --card2:#1b2a40; --line:#24354f;
-  --text:#e9eef6; --muted:#8fa1b9; --acc:#7cf0c0; --acc2:#4fb7ff; --warn:#ffcc66; --solo:#ffb36b;
+  --bg:#000; --bg2:#0b0b0b; --card:#111; --card2:#1a1a1a; --line:#2c2c2c;
+  --text:#fff; --muted:#9a9a9a; --acc:#fff; --acc2:#bbb; --warn:#fff; --solo:#fff;
   --r:16px;
 }
 *{box-sizing:border-box}
@@ -19,20 +19,20 @@ button{font:inherit;cursor:pointer}
 .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
 
 /* ---------- en-tête ---------- */
-header{position:sticky;top:0;z-index:20;background:rgba(11,17,27,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header{position:sticky;top:0;z-index:20;background:rgba(0,0,0,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .top{display:flex;align-items:center;gap:16px;height:64px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:.02em;text-decoration:none}
 .logo svg{width:34px;height:34px}
 .logo small{display:block;font-weight:500;font-size:12px;color:var(--muted);letter-spacing:0}
 .filters{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
 .chip{border:1px solid var(--line);background:transparent;color:var(--muted);padding:6px 12px;border-radius:999px;font-size:13px}
-.chip:hover{color:var(--text);border-color:#3a5375}
+.chip:hover{color:var(--text);border-color:#777}
 .chip.on{background:var(--text);color:var(--bg);border-color:var(--text)}
 
 /* ---------- héros ---------- */
 .hero{padding:42px 0 18px}
 .hero h1{font-size:clamp(28px,4.4vw,46px);line-height:1.08;margin:0 0 10px;letter-spacing:-.01em}
-.hero h1 span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero h1 span{color:#777}
 .hero p{margin:0;color:var(--muted);max-width:640px;font-size:16px}
 .how{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
 .how div{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:13px;color:var(--muted)}
@@ -47,12 +47,15 @@ section.cat{padding:26px 0 8px}
 
 /* ---------- cartes ---------- */
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;transition:transform .18s,border-color .18s,box-shadow .18s}
-.card:hover{transform:translateY(-3px);border-color:#37557d;box-shadow:0 14px 34px rgba(0,0,0,.35)}
-.cover{position:relative;aspect-ratio:16/10;cursor:pointer;overflow:hidden;background:#0d1522}
-.cover svg{position:absolute;inset:0;width:100%;height:100%;display:block;transition:transform .4s}
-.card:hover .cover svg{transform:scale(1.04)}
+.card:hover{transform:translateY(-3px);border-color:#777;box-shadow:0 14px 34px rgba(0,0,0,.35)}
+.cover{position:relative;aspect-ratio:16/10;cursor:pointer;overflow:hidden;background:#050505}
+.cover svg,.cover img,.dcover img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:top;transition:transform .4s,filter .4s}
+.cover svg,.cover img,.dcover svg,.dcover img,.recent i svg,.recent i img{filter:grayscale(1) contrast(1.08)}
+.card:hover .cover img,.card:hover .cover svg{filter:grayscale(0)}
+.recent i img{width:100%;height:100%;object-fit:cover;display:block}
+.card:hover .cover svg,.card:hover .cover img{transform:scale(1.04)}
 .badges{position:absolute;left:10px;bottom:10px;display:flex;gap:6px;flex-wrap:wrap}
-.badge{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(5,10,18,.72);backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.14)}
+.badge{filter:grayscale(1);font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(5,10,18,.72);backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.14)}
 .badge.on{color:var(--acc)} .badge.solo{color:var(--solo)} .badge.soon{color:var(--warn)}
 .body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
 .body h3{margin:0;font-size:17px}
@@ -61,26 +64,26 @@ section.cat{padding:26px 0 8px}
 .meta{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
 .btns{display:flex;gap:8px;margin-top:4px}
 .btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;padding:9px 12px;font-weight:700;font-size:14px;text-decoration:none;border:1px solid transparent;white-space:nowrap}
-.btn.play{background:var(--acc);color:#06281b}
+.btn.play{background:#fff;color:#000}
 .btn.play:hover{filter:brightness(1.08)}
-.btn.dl{background:var(--card2);border-color:#2e4566;color:var(--text)}
-.btn.dl:hover{border-color:#4b6d99}
+.btn.dl{background:transparent;border-color:#555;color:#fff}
+.btn.dl:hover{border-color:#fff}
 .btn.off{opacity:.45;pointer-events:none}
 .btn .sz{font-weight:500;color:var(--muted);font-size:12px}
-.btn.play .sz{color:#1c6b4c}
+.btn.play .sz{color:#555}
 
 /* ---------- récemment joués ---------- */
 .recent{display:flex;gap:10px;flex-wrap:wrap}
 .recent button{display:flex;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:6px 12px 6px 6px;color:var(--text)}
-.recent button:hover{border-color:#3a5375}
+.recent button:hover{border-color:#777}
 .recent i{width:38px;height:26px;border-radius:6px;overflow:hidden;display:block}
 .recent i svg{width:100%;height:100%;display:block}
 
 /* ---------- fiche détaillée ---------- */
 dialog{border:0;padding:0;border-radius:18px;background:var(--bg2);color:var(--text);width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 40px);box-shadow:0 30px 80px rgba(0,0,0,.6)}
-dialog::backdrop{background:rgba(3,6,12,.72);backdrop-filter:blur(3px)}
+dialog::backdrop{background:rgba(0,0,0,.85);backdrop-filter:blur(3px)}
 .dcover{position:relative;aspect-ratio:16/7;overflow:hidden}
-.dcover svg{width:100%;height:100%;display:block}
+.dcover{background:#050505}.dcover svg{width:100%;height:100%;display:block}.dcover img{position:static}
 .dclose{position:absolute;right:12px;top:12px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:18px}
 .dbody{padding:18px 22px 22px}
 .dbody h2{margin:0 0 2px;font-size:24px}
@@ -88,16 +91,16 @@ dialog::backdrop{background:rgba(3,6,12,.72);backdrop-filter:blur(3px)}
 .dbody ul,.dbody ol{margin:0;padding-left:20px;color:#cfd9e6}
 .dbody li{margin:3px 0}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}
-kbd{background:#0d1522;border:1px solid #2e4566;border-bottom-width:2px;border-radius:5px;padding:1px 6px;font:12.5px ui-monospace,Consolas,monospace;white-space:nowrap}
-.note{background:#1d2a1f;border:1px solid #2f5a3a;border-radius:10px;padding:8px 12px;font-size:13px;color:#cfe8d5;margin-top:12px}
-.note.w{background:#2a2414;border-color:#5a4a22;color:#f1e2bb}
+kbd{background:#050505;border:1px solid #555;border-bottom-width:2px;border-radius:5px;padding:1px 6px;font:12.5px ui-monospace,Consolas,monospace;white-space:nowrap}
+.note{background:#111;border:1px solid #444;border-radius:10px;padding:8px 12px;font-size:13px;color:#ddd;margin-top:12px}
+.note.w{background:#111;border-color:#666;color:#eee}
 
 /* ---------- lecteur intégré ---------- */
 #player{position:fixed;inset:0;z-index:50;background:#000;display:none;flex-direction:column}
 #player.on{display:flex}
 .pbar{display:flex;align-items:center;gap:10px;height:44px;padding:0 10px;background:#0b111b;border-bottom:1px solid var(--line)}
 .pbar b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pbar button,.pbar a{background:var(--card2);border:1px solid #2e4566;color:var(--text);border-radius:8px;padding:5px 10px;font-size:13px;text-decoration:none}
+.pbar button,.pbar a{background:var(--card2);border:1px solid #555;color:var(--text);border-radius:8px;padding:5px 10px;font-size:13px;text-decoration:none}
 #frame{flex:1;width:100%;border:0;background:#000}
 
 footer{margin-top:40px;padding:26px 0 40px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
@@ -111,7 +114,7 @@ footer p{margin:4px 0}
 <header>
   <div class="wrap top">
     <a class="logo" href="#">
-      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#152133"/><path d="M20 24h24a10 10 0 0 1 10 10v4a8 8 0 0 1-14 5l-3-3h-10l-3 3a8 8 0 0 1-14-5v-4a10 10 0 0 1 10-10z" fill="#7cf0c0"/><circle cx="22" cy="34" r="3" fill="#152133"/><circle cx="42" cy="31" r="2.3" fill="#152133"/><circle cx="46" cy="36" r="2.3" fill="#152133"/></svg>
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#111"/><path d="M20 24h24a10 10 0 0 1 10 10v4a8 8 0 0 1-14 5l-3-3h-10l-3 3a8 8 0 0 1-14-5v-4a10 10 0 0 1 10-10z" fill="#fff"/><circle cx="22" cy="34" r="3" fill="#111"/><circle cx="42" cy="31" r="2.3" fill="#111"/><circle cx="46" cy="36" r="2.3" fill="#111"/></svg>
       <span>Jeux IA<small>la salle de jeux</small></span>
     </a>
     <nav class="filters" id="filters" aria-label="Filtrer les jeux">
@@ -232,6 +235,7 @@ const JEUX = [
 /* =================================================================
    JAQUETTES (dessins SVG)
    ================================================================= */
+const IMGS = { aubeval:'img/aubeval.png', echecs:'img/echecs.png', frostline:'img/frostline.png', cruise:'img/cruise.png' };
 const COVERS = {
   aubeval: () => `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="au1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3d7a"/><stop offset=".55" stop-color="#e98b5a"/><stop offset="1" stop-color="#f6c66b"/></linearGradient></defs>
     <rect width="320" height="200" fill="url(#au1)"/><circle cx="238" cy="84" r="26" fill="#ffe7a3"/>
@@ -274,9 +278,12 @@ const COVERS = {
     <rect width="320" height="200" fill="url(#st1)"/><g fill="#fff">${Array.from({ length: 40 }, (_, i) => `<circle cx="${(i * 73) % 320}" cy="${(i * 41) % 200}" r="${i % 5 ? .8 : 1.5}" opacity="${.4 + (i % 4) * .15}"/>`).join('')}</g>
     <circle cx="250" cy="70" r="36" fill="url(#st2)"/><ellipse cx="250" cy="70" rx="60" ry="10" fill="none" stroke="#ffd9a0" stroke-width="3" opacity=".7"/><circle cx="70" cy="150" r="16" fill="#3fa7d6"/>
     <path d="M70 150C130 120 190 100 250 70" stroke="#7cf0c0" stroke-width="1.5" stroke-dasharray="5 5" fill="none"/>
-    <g transform="translate(150 106) rotate(-24)"><path d="M0 -6h26l8 6-8 6H0z" fill="#e6ecf5"/><path d="M4 -6l-8-8h8zM4 6l-8 8h8z" fill="#7cf0c0"/><circle cx="20" cy="0" r="2.5" fill="#4fb7ff"/><path d="M0 -3l-12 3 12 3z" fill="#ffb36b"/></g>
-    <text x="16" y="34" font-weight="900" font-size="20" fill="#fff" font-family="system-ui,sans-serif" letter-spacing="2">STELLAR LINES</text><text x="16" y="56" font-weight="900" font-size="20" fill="#7cf0c0" font-family="system-ui,sans-serif" letter-spacing="2">TYCOON</text></svg>`,
+    <g transform="translate(150 106) rotate(-24)"><path d="M0 -6h26l8 6-8 6H0z" fill="#e6ecf5"/><path d="M4 -6l-8-8h8zM4 6l-8 8h8z" fill="#fff"/><circle cx="20" cy="0" r="2.5" fill="#4fb7ff"/><path d="M0 -3l-12 3 12 3z" fill="#ffb36b"/></g>
+    <text x="16" y="34" font-weight="900" font-size="20" fill="#fff" font-family="system-ui,sans-serif" letter-spacing="2">STELLAR LINES</text><text x="16" y="56" font-weight="900" font-size="20" fill="#fff" font-family="system-ui,sans-serif" letter-spacing="2">TYCOON</text></svg>`,
 };
+
+const _svg = COVERS;
+for (const k in _svg) { const f = _svg[k]; COVERS[k] = () => IMGS[k] ? `<img src="${IMGS[k]}" alt="" loading="lazy">` : f(); }
 
 /* =================================================================
    AFFICHAGE
@@ -339,7 +346,7 @@ function noteRecent(id) {
 function ouvrirFiche(id) {
   const j = JEUX.find(x => x.id === id); if (!j) return;
   const d = $('#detail');
-  d.innerHTML = `<div class="dcover">${COVERS[j.id]().replace('xMidYMid slice', 'xMidYMin slice')}<button class="dclose" data-close aria-label="Fermer">✕</button></div>
+  d.innerHTML = `<div class="dcover">${COVERS[j.id]()}<button class="dclose" data-close aria-label="Fermer">✕</button></div>
     <div class="dbody"><h2>${esc(j.titre)}</h2><div class="genre">${esc(j.genre)} · 👥 ${esc(j.joueurs)}</div>
       ${(j.long || []).map(p => `<p>${esc(p)}</p>`).join('')}
       ${j.bientotEnLigne ? '<div class="note w">🌐 Le mode en ligne de ce jeu est en préparation : pour l’instant, il se joue en solo contre l’IA.</div>' : ''}
