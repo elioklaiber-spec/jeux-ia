@@ -50,8 +50,6 @@ section.cat{padding:26px 0 8px}
 .card:hover{transform:translateY(-3px);border-color:#777;box-shadow:0 14px 34px rgba(0,0,0,.35)}
 .cover{position:relative;aspect-ratio:16/10;cursor:pointer;overflow:hidden;background:#050505}
 .cover svg,.cover img,.dcover img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:top;transition:transform .4s,filter .4s}
-.cover svg,.cover img,.dcover svg,.dcover img,.recent i svg,.recent i img{filter:grayscale(1) contrast(1.08)}
-.card:hover .cover img,.card:hover .cover svg{filter:grayscale(0)}
 .recent i img{width:100%;height:100%;object-fit:cover;display:block}
 .card:hover .cover svg,.card:hover .cover img{transform:scale(1.04)}
 .badges{position:absolute;left:10px;bottom:10px;display:flex;gap:6px;flex-wrap:wrap}
@@ -108,6 +106,26 @@ footer p{margin:4px 0}
 .empty{color:var(--muted);padding:20px;border:1px dashed var(--line);border-radius:var(--r);text-align:center}
 @media (max-width:640px){.top{height:auto;padding:10px 0;flex-wrap:wrap}.filters{margin-left:0}.hero{padding-top:26px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---- version épurée ---- */
+.hero{padding:70px 0 20px}.hero h1{font-size:clamp(34px,5vw,60px);font-weight:700;letter-spacing:-.03em}
+.hero p{font-size:17px}
+.cat .sub,.genre,.meta,.badges .badge:nth-child(2){display:none}
+.cat h2{font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:.14em;color:#888;margin-bottom:18px}
+.cat h2 .n{display:none}
+section.cat{padding:34px 0 6px}
+.card{background:transparent;border:0;border-radius:6px}
+.card:hover{transform:none;box-shadow:none;border:0}
+.cover{border-radius:6px}
+.body{padding:14px 0 6px;gap:6px}
+.body h3{font-size:19px;font-weight:600}
+.desc{color:#9a9a9a;font-size:14px}
+.btns{margin-top:10px}.btn{border-radius:6px;padding:9px 12px}
+.badge{background:rgba(0,0,0,.7);border:0;font-weight:600}
+.grid{gap:34px 26px}
+header{border-bottom:0}
+.chip{border:0;padding:6px 10px}.chip.on{background:transparent;color:#fff;text-decoration:underline;text-underline-offset:6px}
+footer{border-top:0;margin-top:60px}
 </style>
 </head>
 <body>
@@ -130,12 +148,7 @@ footer p{margin:4px 0}
 <main class="wrap">
   <div class="hero">
     <h1>Tous mes jeux, <span>au même endroit.</span></h1>
-    <p>Lance-les directement dans le navigateur ou télécharge-les. Les jeux en ligne se jouent jusqu'à 4, chacun sur son ordinateur : un code de salon suffit, rien à installer pour les jeux navigateur.</p>
-    <div class="how">
-      <div>▶ <b>Jouer</b> : le jeu s'ouvre ici, sans installation</div>
-      <div>⬇ <b>Télécharger</b> : pour jouer sans connexion ou sur Windows</div>
-      <div>🌐 <b>En ligne</b> : partie rapide ou code de salon à partager</div>
-    </div>
+    <p>À lancer dans le navigateur ou à télécharger. En ligne jusqu’à 4 joueurs.</p>
   </div>
   <section class="cat" id="recentSec" hidden>
     <h2>Récemment joués</h2>
@@ -146,8 +159,7 @@ footer p{margin:4px 0}
 
 <footer>
   <div class="wrap">
-    <p>Jeux IA : jeux créés avec Claude. Les jeux en ligne relient les joueurs directement de navigateur à navigateur (PeerJS) ou par Unity Relay pour les jeux Windows : pas de compte, pas de serveur à louer.</p>
-    <p>Jeux Windows : au premier lancement, si Windows affiche « Windows a protégé votre ordinateur », clique sur <i>Informations complémentaires</i> puis <i>Exécuter quand même</i> (les jeux ne sont pas signés).</p>
+    <p>Jeux créés avec Claude. Jeux Windows : si Windows affiche « Windows a protégé votre ordinateur », choisis Informations complémentaires puis Exécuter quand même.</p>
   </div>
 </footer>
 
@@ -235,7 +247,7 @@ const JEUX = [
 /* =================================================================
    JAQUETTES (dessins SVG)
    ================================================================= */
-const IMGS = { aubeval:'img/aubeval.png', echecs:'img/echecs.png', horror:'img/horrortower.png', frostline:'img/frostline.png', cruise:'img/cruise.png' };
+const IMGS = { aubeval:'img/aubeval.png', echecs:'img/echecs.png', horror:'img/horrortower.png', stellar:'img/stellar.png', frostline:'img/frostline.png', cruise:'img/cruise.png' };
 const COVERS = {
   aubeval: () => `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="au1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3d7a"/><stop offset=".55" stop-color="#e98b5a"/><stop offset="1" stop-color="#f6c66b"/></linearGradient></defs>
     <rect width="320" height="200" fill="url(#au1)"/><circle cx="238" cy="84" r="26" fill="#ffe7a3"/>
